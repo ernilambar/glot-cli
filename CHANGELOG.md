@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0 - 2026-12-03
+- Added: `config.toml` support (`~/.config/glot-cli/config.toml`, override with `GLOT_CONFIG`)
+- Added: `glot info` shows active settings and tests the AI connection
+- Added: Linux (amd64, arm64) and Windows (amd64) binaries
+- Changed: breaking — `serve.token` moved to `~/.config/glot-cli/serve.token` with a new token; update clients and delete the old `$GLOT_DATA_DIR/serve.token`
+- Changed: breaking — invalid or out-of-range `GLOT_*` integer env vars now exit 2 instead of falling back to defaults
+- Changed: breaking — `GLOT_CONCURRENCY=0` and `GLOT_BATCH_SIZE=0` are now rejected
+- Changed: breaking — `glot translate` exits 1 when any string failed
+- Changed: breaking — AI translations with mismatched placeholders are rejected (counted as failed)
+- Fixed: translated entries no longer keep the `fuzzy` flag
+- Fixed: PO files are written atomically
+
 ## 1.0.13 - 2026-12-03
 - Fixed: release binaries no longer load `.env` or `bunfig.toml` from the current directory
 
