@@ -5,6 +5,7 @@ CLI tool for translating WordPress PO files using any OpenAI-compatible backend 
 ## Requirements
 
 - An OpenAI-compatible endpoint (e.g. OpenAI, Ollama, LM Studio, OpenRouter)
+- Node.js >= 22.18 and Bun (only for building from source or running tests)
 
 ## Install / Upgrade
 
@@ -67,7 +68,6 @@ batch_delay     = 0
 | [Data management](docs/data-management.md) | Core translation cache, custom translations cache, glossaries (incl. custom glossary), custom system prompt |
 | [Serve](docs/serve.md) | Local REST API — endpoints, auth, running under pm2 |
 | [Contributing](CONTRIBUTING.md) | Contributing guidelines and manual testing checklist |
-| [Release](docs/release.md) | How to cut a release |
 
 ## License
 

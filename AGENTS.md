@@ -37,6 +37,14 @@ No linter or formatter is configured. Follow existing code style.
 - **Custom error classes** — use `GlotValidationError` (bad input, exit 2) and `GlotRuntimeError` (I/O or AI failure, exit 1). Add a `detail` string for debug output.
 - **Tests use `node:test`** with `node:assert/strict`. Place tests in `test/` mirroring `src/` structure.
 
+## Release
+
+1. Bump `version` in `package.json`.
+2. Run `bun run version` to sync `VERSION` in `src/core/config.ts` (`easy-replace-in-files`, configured in `easy-replace.json`).
+3. Add an entry for the new version at the top of `CHANGELOG.md`, then run `bun run validate-changelog` (structure only; pass the version, e.g. `flatlog validate 2.0.1`, to also check the topmost entry matches).
+
+Committing, tagging and pushing are done by the user, never by an AI agent. Tags must be prefixed with `v` (e.g. `v1.0.8`) — the release workflow triggers on `v*` tags only; `1.0.8` will not build or publish binaries.
+
 ## Quality Gate
 
 Run in order. All must exit 0 before declaring work complete:

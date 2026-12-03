@@ -23,6 +23,18 @@ curl -X POST http://127.0.0.1:49701/api/v1/translate \
   -d '{"msgid":"Settings saved","lang":"ne_NP","mode":"cache-then-ai"}'
 ```
 
+`POST /translate` body:
+
+| Field | Required | Description |
+|---|---|---|
+| `msgid` | Yes | Source string to translate |
+| `lang` | Yes | Target locale code |
+| `msgctxt` | No | Message context, used for cache lookup and the AI prompt |
+| `comment` | No | Translator comment passed to the AI prompt |
+| `mode` | No | `cache`, `cache-then-ai` (default), or `ai` |
+| `msgid_plural` | No | Plural form of the source string |
+| `nplurals` | With `msgid_plural` | Number of plural forms to return |
+
 Options:
 
 ```

@@ -6,8 +6,8 @@
 glot translate path/to/file.po --lang ne_NP
 ```
 
-- Only untranslated entries are touched.
-- Strings found in the core translation cache are applied directly — no AI call for those.
+- Only untranslated and fuzzy entries are touched; obsolete entries are skipped.
+- Strings found in the core + custom translations caches are applied directly — no AI call for those.
 - A `.bak` backup is created before glot's first write and is never overwritten; delete it to have the next run create a fresh one.
 - If the file has more strings than `GLOT_MAX_STRINGS`, run again to continue.
 
@@ -64,3 +64,15 @@ glot status path/to/file.po
 ```
 
 Shows total, translated, untranslated, and fuzzy counts for a `.po` file. If `GLOT_LANG` is set, also shows how many untranslated strings have cached translations in the core cache.
+
+### Show active configuration and test the AI connection
+
+```bash
+glot info
+```
+
+Prints the active settings (endpoint, model, limits, data directory, config file path) with where each value came from, then sends one live request to the configured endpoint to verify the connection, reporting latency and token usage. Exits 2 when the endpoint or model is unset.
+
+```
+--debug  Show raw technical detail alongside AI error messages
+```
