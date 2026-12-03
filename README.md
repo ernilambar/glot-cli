@@ -62,12 +62,12 @@ batch_delay     = 0
 
 | Doc | Covers |
 |---|---|
-| [docs/installation.md](docs/installation.md) | Prebuilt binary and from-source install options |
-| [docs/usage.md](docs/usage.md) | `translate`, `review`, `browse`, `status`, `info` |
-| [docs/data-management.md](docs/data-management.md) | Core translation cache, custom translations cache, glossaries (incl. custom glossary), custom system prompt |
-| [docs/serve.md](docs/serve.md) | Local REST API — endpoints, auth, running under pm2 |
-| [docs/contributing.md](docs/contributing.md) | Contributing guidelines and manual testing checklist |
-| [docs/release.md](docs/release.md) | How to cut a release |
+| [Installation](docs/installation.md) | Prebuilt binary and from-source install options |
+| [Usage](docs/usage.md) | `translate`, `review`, `browse`, `status`, `info` |
+| [Data management](docs/data-management.md) | Core translation cache, custom translations cache, glossaries (incl. custom glossary), custom system prompt |
+| [Serve](docs/serve.md) | Local REST API — endpoints, auth, running under pm2 |
+| [Contributing](CONTRIBUTING.md) | Contributing guidelines and manual testing checklist |
+| [Release](docs/release.md) | How to cut a release |
 
 ## License
 

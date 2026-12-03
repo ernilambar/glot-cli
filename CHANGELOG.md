@@ -9,20 +9,10 @@
 - Changed: breaking — `GLOT_CONCURRENCY=0` and `GLOT_BATCH_SIZE=0` are now rejected
 - Changed: breaking — `glot translate` exits 1 when any string failed
 - Changed: breaking — AI translations with mismatched placeholders are rejected (counted as failed)
-- Fixed: translated entries no longer keep the `fuzzy` flag
 - Fixed: PO files are written atomically
 - Fixed: backslashes, leading quotes, tabs and carriage returns in PO values are escaped, so files re-parse cleanly
-- Fixed: `#|` previous-msgid comments are preserved
-- Fixed: adjacent obsolete entries are no longer merged into one
 - Fixed: `browse` binds to loopback only and rejects cross-origin `Host`/`Origin` POSTs
-- Fixed: `--limit` and `--port` reject non-integers instead of silently passing `NaN` through
-- Fixed: `browse` editor saves reject a file changed on disk since the page loaded
 - Fixed: browse AI translation forwards `msgctxt`/comments, handles plurals, and validates placeholders
-- Fixed: editing a fuzzy entry clears the flag; unchanged fuzzy rows keep it
-- Fixed: `browse --open` works on Linux and Windows
-- Fixed: glossary rows containing newlines no longer break the TSV file
-- Fixed: AI request timeouts are reported as timeouts instead of "could not reach"
-- Fixed: `--debug` is a global flag and works on every command
 
 ## 1.0.13 - 2026-12-03
 - Fixed: release binaries no longer load `.env` or `bunfig.toml` from the current directory
