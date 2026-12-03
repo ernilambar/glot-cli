@@ -4,6 +4,13 @@ export function isFuzzy(e: Entry): boolean {
   return e.flags.includes("fuzzy");
 }
 
+// A written msgstr makes an entry's "fuzzy" flag stale: gettext tools skip
+// fuzzy entries, so leaving it keeps the new translation unused. Other flags
+// (php-format, no-wrap, ...) are preserved.
+export function clearFuzzy(e: Entry): void {
+  e.flags = e.flags.filter((f) => f !== "fuzzy");
+}
+
 export function isTranslated(e: Entry): boolean {
   if (isFuzzy(e)) {
     return false;

@@ -369,3 +369,190 @@ msgstr ""
 `);
   await assert.rejects(() => runTranslate(baseConfig(), p, "xx_XX", 0), GlotValidationError);
 });
+
+test("runTranslate: fuzzy entry translated by AI loses the fuzzy flag", async (t) => {
+  const original = { callAI: deps.callAI, loadCoreTranslations: deps.loadCoreTranslations };
+  t.after(() => Object.assign(deps, original));
+  deps.loadCoreTranslations = () => ({});
+  deps.callAI = async () => ({ content: `{"1": "नमस्ते"}`, usage: null });
+
+  const p = writePo(`msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\\n"
+
+#, fuzzy, php-format
+msgid "Hello"
+msgstr ""
+`);
+  const result = await runTranslate(baseConfig(), p, "ne_NP", 0);
+  assert.equal(result.outcome, "translated");
+
+  const [entry] = PoFile.parseFile(p).translatableEntries();
+  assert.equal(entry!.msgStr, "नमस्ते");
+  assert.deepEqual(entry!.flags, ["php-format"]);
+});
+
+test("runTranslate: fuzzy entry translated from the core cache loses the fuzzy flag", async (t) => {
+  const original = { callAI: deps.callAI, loadCoreTranslations: deps.loadCoreTranslations };
+  t.after(() => Object.assign(deps, original));
+  deps.loadCoreTranslations = () => ({ Hello: "नमस्ते" });
+  deps.callAI = async () => ({ content: "", usage: null });
+
+  const p = writePo(`msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\\n"
+
+#, fuzzy
+msgid "Hello"
+msgstr ""
+`);
+  const result = await runTranslate(baseConfig(), p, "ne_NP", 0);
+  assert.equal(result.outcome, "translated");
+
+  const [entry] = PoFile.parseFile(p).translatableEntries();
+  assert.equal(entry!.msgStr, "नमस्ते");
+  assert.deepEqual(entry!.flags, []);
+});
+
+test("runTranslate: non-fuzzy entry keeps its other flags", async (t) => {
+  const original = { callAI: deps.callAI, loadCoreTranslations: deps.loadCoreTranslations };
+  t.after(() => Object.assign(deps, original));
+  deps.loadCoreTranslations = () => ({});
+  deps.callAI = async () => ({ content: `{"1": "नमस्ते"}`, usage: null });
+
+  const p = writePo(`msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\\n"
+
+#, php-format
+msgid "Hello"
+msgstr ""
+`);
+  await runTranslate(baseConfig(), p, "ne_NP", 0);
+
+  const [entry] = PoFile.parseFile(p).translatableEntries();
+  assert.deepEqual(entry!.flags, ["php-format"]);
+});
+
+test("runTranslate: dropped placeholder fails the entry and leaves msgstr empty", async (t) => {
+  const original = { callAI: deps.callAI, loadCoreTranslations: deps.loadCoreTranslations };
+  t.after(() => Object.assign(deps, original));
+  deps.loadCoreTranslations = () => ({});
+  deps.callAI = async () => ({ content: `{"1": "बिदा", "2": "संसार"}`, usage: null });
+
+  const p = writePo(`msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\\n"
+
+msgid "Bye %s"
+msgstr ""
+
+msgid "World"
+msgstr ""
+`);
+  const result = await runTranslate(baseConfig(), p, "ne_NP", 0);
+  assert.equal(result.outcome, "translated");
+  if (result.outcome !== "translated") throw new Error("unreachable");
+  assert.equal(result.failed.length, 1);
+  assert.equal(result.failed[0]!.msgId, "Bye %s");
+  assert.equal(result.failed[0]!.error, "placeholder mismatch");
+
+  const pf = PoFile.parseFile(p);
+  assert.equal(pf.translatableEntries()[0]!.msgStr, "");
+  assert.equal(pf.translatableEntries()[1]!.msgStr, "संसार");
+});
+
+test("runTranslate: extra placeholder fails the entry", async (t) => {
+  const original = { callAI: deps.callAI, loadCoreTranslations: deps.loadCoreTranslations };
+  t.after(() => Object.assign(deps, original));
+  deps.loadCoreTranslations = () => ({});
+  deps.callAI = async () => ({ content: `{"1": "%s नमस्ते"}`, usage: null });
+
+  const p = writePo(`msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\\n"
+
+msgid "Hello"
+msgstr ""
+`);
+  const result = await runTranslate(baseConfig(), p, "ne_NP", 0);
+  assert.equal(result.outcome, "translated");
+  if (result.outcome !== "translated") throw new Error("unreachable");
+  assert.equal(result.failed[0]!.error, "placeholder mismatch");
+  assert.equal(PoFile.parseFile(p).translatableEntries()[0]!.msgStr, "");
+});
+
+test("runTranslate: reordered positional placeholders are accepted", async (t) => {
+  const original = { callAI: deps.callAI, loadCoreTranslations: deps.loadCoreTranslations };
+  t.after(() => Object.assign(deps, original));
+  deps.loadCoreTranslations = () => ({});
+  deps.callAI = async () => ({ content: `{"1": "%2$s ले %1$s लेखे"}`, usage: null });
+
+  const p = writePo(`msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\\n"
+
+msgid "%1$s wrote %2$s"
+msgstr ""
+`);
+  const result = await runTranslate(baseConfig(), p, "ne_NP", 0);
+  assert.equal(result.outcome, "translated");
+  if (result.outcome !== "translated") throw new Error("unreachable");
+  assert.equal(result.failed.length, 0);
+  assert.equal(PoFile.parseFile(p).translatableEntries()[0]!.msgStr, "%2$s ले %1$s लेखे");
+});
+
+test("runTranslate: plural form placeholder mismatch fails the entry", async (t) => {
+  const original = { callAI: deps.callAI, loadCoreTranslations: deps.loadCoreTranslations };
+  t.after(() => Object.assign(deps, original));
+  deps.loadCoreTranslations = () => ({});
+  deps.callAI = async () => ({ content: `["%d वस्तु", "वस्तुहरू"]`, usage: null });
+
+  const p = writePo(pluralPO);
+  const result = await runTranslate(baseConfig(), p, "ne_NP", 0);
+  assert.equal(result.outcome, "translated");
+  if (result.outcome !== "translated") throw new Error("unreachable");
+  assert.equal(result.failed.length, 1);
+  assert.equal(result.failed[0]!.error, "placeholder mismatch");
+
+  const [entry] = PoFile.parseFile(p).translatableEntries();
+  assert.equal(entry!.msgStrPlural[0], "");
+  assert.equal(entry!.msgStrPlural[1], "");
+});
+
+test("runTranslate: plural singular form is checked against msgid, other forms against msgid_plural", async (t) => {
+  const original = { callAI: deps.callAI, loadCoreTranslations: deps.loadCoreTranslations };
+  t.after(() => Object.assign(deps, original));
+  deps.loadCoreTranslations = () => ({});
+  // Form 0 must match "%d item"; form 1 must match "%d items".
+  deps.callAI = async () => ({ content: `["%d वस्तु", "%d वस्तुहरू"]`, usage: null });
+
+  const p = writePo(pluralPO);
+  const result = await runTranslate(baseConfig(), p, "ne_NP", 0);
+  assert.equal(result.outcome, "translated");
+  if (result.outcome !== "translated") throw new Error("unreachable");
+  assert.equal(result.failed.length, 0);
+});
+
+test("runTranslate: plural form with placeholder absent from its source form fails", async (t) => {
+  const original = { callAI: deps.callAI, loadCoreTranslations: deps.loadCoreTranslations };
+  t.after(() => Object.assign(deps, original));
+  deps.loadCoreTranslations = () => ({});
+  deps.callAI = async () => ({ content: `["%d वस्तु", "%d वस्तुहरू"]`, usage: null });
+
+  // msgid_plural has no placeholder, so form 1 must not carry one.
+  const p = writePo(`msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\\n"
+
+msgid "%d item"
+msgid_plural "items"
+msgstr[0] ""
+msgstr[1] ""
+`);
+  const result = await runTranslate(baseConfig(), p, "ne_NP", 0);
+  assert.equal(result.outcome, "translated");
+  if (result.outcome !== "translated") throw new Error("unreachable");
+  assert.equal(result.failed[0]!.error, "placeholder mismatch");
+});

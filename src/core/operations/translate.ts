@@ -6,8 +6,9 @@ import { deps } from "../deps.ts";
 import { GlotRuntimeError, GlotValidationError } from "../errors.ts";
 import { buildGlossaryIndex, loadGlossary, matchingGlossaryTerms } from "../glossary.ts";
 import { languageName, validateLang } from "../languages.ts";
-import { coreCacheKey, detectPluralCount, isTranslated } from "../po/entry.ts";
+import { clearFuzzy, coreCacheKey, detectPluralCount, isTranslated } from "../po/entry.ts";
 import { PoFile } from "../po/poFile.ts";
+import { placeholdersMatch } from "../po/placeholders.ts";
 import type { Entry } from "../po/types.ts";
 import { buildBatchPrompt, buildPluralPrompt, parseBatchResponse, parsePluralResponse } from "../prompts.ts";
 import { loadMergedCoreCache, loadSystemPrompt } from "../core-translations.ts";
@@ -107,9 +108,11 @@ export async function runTranslate(
           .forEach((k, i) => {
             e.msgStrPlural[k] = v[i] ?? "";
           });
+        clearFuzzy(e);
         coreHits++;
       } else if (typeof v === "string" && v !== "" && !isPlural) {
         e.msgStr = v;
+        clearFuzzy(e);
         coreHits++;
       } else {
         remaining.push(e);
@@ -244,6 +247,21 @@ export async function runTranslate(
             return;
           }
 
+          const sources = [e.msgId, e.msgIdPlural];
+          const valid = translations.every((t, i) => placeholdersMatch(sources[Math.min(i, 1)]!, t));
+          if (!valid) {
+            failed.push({ msgId: e.msgId, error: "placeholder mismatch" });
+            onEvent?.({
+              type: "batchFailed",
+              index: idx,
+              totalBatches: units.length,
+              error: "placeholder mismatch",
+              doneStrings,
+              totalStrings: batch.length,
+            });
+            return;
+          }
+
           Object.keys(e.msgStrPlural)
             .map(Number)
             .sort((a, b) => a - b)
@@ -289,11 +307,14 @@ export async function runTranslate(
         let ok = 0;
         c.forEach((e, i) => {
           const tr = translations[i] ?? "";
-          if (tr !== "") {
-            e.msgStr = tr;
-            ok++;
-          } else {
+          if (tr === "") {
             failed.push({ msgId: e.msgId, error: "missing from response" });
+          } else if (!placeholdersMatch(e.msgId, tr)) {
+            failed.push({ msgId: e.msgId, error: "placeholder mismatch" });
+          } else {
+            e.msgStr = tr;
+            clearFuzzy(e);
+            ok++;
           }
         });
         translatedCount += ok;
