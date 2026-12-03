@@ -25,7 +25,7 @@ No linter or formatter is configured. Follow existing code style.
 ## Architecture
 
 - `src/core/` — no `process.env`, no printing, no `process.exit`. Takes `GlotConfig` explicitly.
-- `src/cli/` — the only layer touching env/stdout/exit. `cli/env.ts` builds `GlotConfig`; `cli/commands/*.ts` call `core/operations/*.ts`, print results, map errors to exit codes; `cli/cli.ts` wires it to `yargs`.
+- `src/cli/` — the only layer touching env/stdout/exit. `cli/env.ts` builds `GlotConfig` as defaults ← `config.toml` ← env ← flags; `cli/commands/*.ts` call `core/operations/*.ts`, print results, map errors to exit codes; `cli/cli.ts` wires it to `yargs`.
 - `core/operations/*.ts` return a result object and take an optional `onEvent()` callback for progress — they never print or exit.
 - **Dependency injection:** `core/deps.ts` exports a mutable `deps` object (`callAI`, `loadCoreTranslations`, `loadTranslationsCache`, `loadValidLanguages`) so tests can swap them. Same pattern for `cli/exit.ts`'s `exitDeps.exit`.
 

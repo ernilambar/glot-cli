@@ -1,5 +1,5 @@
 import { runCli } from "./cli/cli.ts";
-import { loadConfigFromEnv } from "./cli/env.ts";
+import { loadConfig } from "./cli/env.ts";
 import { handleError } from "./cli/exit.ts";
 import type { GlotConfig } from "./core/config.ts";
 
@@ -7,7 +7,7 @@ import type { GlotConfig } from "./core/config.ts";
 // validation, 1 for runtime) instead of surfacing as an unhandled rejection.
 let config: GlotConfig;
 try {
-  config = loadConfigFromEnv();
+  config = loadConfig();
 } catch (err) {
   handleError(err);
 }

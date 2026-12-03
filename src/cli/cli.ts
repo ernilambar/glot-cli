@@ -9,7 +9,6 @@ import { runServeCommand } from "./commands/serve.ts";
 import { runStatusCommand } from "./commands/status.ts";
 import { runTranslateCommand } from "./commands/translate.ts";
 import { runTranslationsImportCommand, runTranslationsListCommand } from "./commands/translations.ts";
-import { loadConfigFromEnv } from "./env.ts";
 import { exit } from "./exit.ts";
 
 const HELP_TEXT = `glot - Translate WordPress .po files using any OpenAI-compatible backend.
@@ -49,19 +48,22 @@ COMMANDS
   -h, --help      Show this help.
 
 ENVIRONMENT
-  GLOT_ENDPOINT_URL   OpenAI-compatible base URL, e.g. http://host/v1 (required)
-  GLOT_MODEL_ID       Model ID (required)
+  GLOT_ENDPOINT_URL   OpenAI-compatible base URL (required; env or config.toml)
+  GLOT_MODEL_ID       Model ID (required; env or config.toml)
   GLOT_API_KEY        API key (optional for local backends)
   GLOT_LANG           Default locale for read-only commands (status, browse); e.g. ne_NP
   GLOT_DATA_DIR       Data directory (default: ~/.config/glot-cli)
+  GLOT_CONFIG         Config file (default: ~/.config/glot-cli/config.toml)
   GLOT_MAX_STRINGS    Max strings per translate run (default: 200)
   GLOT_BATCH_SIZE     Strings per API call (default: 10)
   GLOT_CONCURRENCY    Parallel API calls (default: 1)
   GLOT_REQUEST_TIMEOUT Request timeout in seconds (default: 120; 0 disables)
   GLOT_BATCH_DELAY    Delay before each batch API call, in seconds (default: 0)
+
+  Settings may also be set in config.toml (snake_case keys, e.g. model_id); env vars take precedence.
 `;
 
-export async function runCli(argv: string[], config: GlotConfig = loadConfigFromEnv()): Promise<void> {
+export async function runCli(argv: string[], config: GlotConfig): Promise<void> {
   if (argv.length === 0) {
     process.stdout.write(HELP_TEXT);
     exit(0);
