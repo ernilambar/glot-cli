@@ -2,6 +2,7 @@ import type { UsageInfo } from "../core/ai-client.ts";
 import type { CoreListItem, CoreListResult } from "../core/operations/corePull.ts";
 import type { GlossaryListResult } from "../core/operations/glossaryPull.ts";
 import type { ReviewItem } from "../core/operations/review.ts";
+import type { InfoSummary } from "../core/operations/info.ts";
 import type { StatusResult } from "../core/operations/status.ts";
 import type { TranslationsListItem, TranslationsListResult } from "../core/operations/translationsImport.ts";
 
@@ -199,4 +200,22 @@ export function renderTranslationsList(result: TranslationsListResult): string {
     return "No translations cache files found.\n";
   }
   return renderDataList(result.items, result.dataDir);
+}
+
+// Label/value block for `glot info`; mirrors the fields of GET /api/v1/info.
+export function renderInfo(summary: InfoSummary): string {
+  const rows: [string, string][] = [
+    ["Version", summary.version],
+    ["Endpoint", summary.endpointUrl || "not set"],
+    ["Model", summary.modelId || "not set"],
+    ["API key", summary.apiKeySet ? "set" : "not set"],
+    ["Default lang", summary.lang || "not set"],
+    ["Data dir", summary.dataDir],
+    [
+      "Limits",
+      `max ${summary.maxStrings} · batch ${summary.batchSize} · concurrency ${summary.concurrency} · timeout ${summary.requestTimeout}s · delay ${summary.batchDelay}s`,
+    ],
+  ];
+  const width = Math.max(...rows.map(([label]) => label.length));
+  return rows.map(([label, value]) => `${label.padEnd(width)}  ${value}\n`).join("");
 }

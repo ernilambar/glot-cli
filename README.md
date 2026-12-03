@@ -63,7 +63,7 @@ batch_delay     = 0
 | Doc | Covers |
 |---|---|
 | [docs/installation.md](docs/installation.md) | Prebuilt binary and from-source install options |
-| [docs/usage.md](docs/usage.md) | `translate`, `review`, `browse`, `status` |
+| [docs/usage.md](docs/usage.md) | `translate`, `review`, `browse`, `status`, `info` |
 | [docs/data-management.md](docs/data-management.md) | Core translation cache, custom translations cache, glossaries (incl. custom glossary), custom system prompt |
 | [docs/serve.md](docs/serve.md) | Local REST API — endpoints, auth, running under pm2 |
 | [docs/contributing.md](docs/contributing.md) | Contributing guidelines and manual testing checklist |

@@ -4,6 +4,7 @@ import type { GlotConfig } from "../core/config.ts";
 import { runBrowseCommand } from "./commands/browse.ts";
 import { runCoreListCommand, runCorePullCommand } from "./commands/core.ts";
 import { runGlossaryListCommand, runGlossaryPullCommand } from "./commands/glossary.ts";
+import { runInfoCommand } from "./commands/info.ts";
 import { runReviewCommand } from "./commands/review.ts";
 import { runServeCommand } from "./commands/serve.ts";
 import { runStatusCommand } from "./commands/status.ts";
@@ -31,6 +32,9 @@ COMMANDS
 
   serve [--port <n>]
       Start a local read-only REST API (127.0.0.1 only).
+
+  info [--debug]
+      Show the active configuration and test the AI connection (sends one request).
 
   glossary list
   glossary pull <locale>
@@ -162,6 +166,15 @@ export async function runCli(argv: string[], config: GlotConfig): Promise<void> 
           .option("debug", { type: "boolean", default: false, describe: "Show raw technical detail alongside error messages" }),
       (args) => {
         runServeCommand(config, args.port as number, args.debug as boolean);
+      },
+    )
+    .command(
+      "info",
+      "Show the active configuration and test the AI connection (sends one request).",
+      (y) =>
+        y.option("debug", { type: "boolean", default: false, describe: "Show raw technical detail alongside error messages" }),
+      async (args) => {
+        await runInfoCommand(config, args.debug as boolean);
       },
     )
     .command(
