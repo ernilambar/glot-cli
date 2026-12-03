@@ -4,7 +4,7 @@
 - Added: `config.toml` support (`~/.config/glot-cli/config.toml`, override with `GLOT_CONFIG`)
 - Added: `glot info` shows active settings and tests the AI connection
 - Added: Linux (amd64, arm64) and Windows (amd64) binaries
-- Changed: breaking — `serve.token` moved to `~/.config/glot-cli/serve.token` with a new token; update clients and delete the old `$GLOT_DATA_DIR/serve.token`
+- Changed: breaking — `serve.token` moved to `~/.config/glot-cli/serve.token` (new token; update clients, delete old)
 - Changed: breaking — invalid or out-of-range `GLOT_*` integer env vars now exit 2 instead of falling back to defaults
 - Changed: breaking — `GLOT_CONCURRENCY=0` and `GLOT_BATCH_SIZE=0` are now rejected
 - Changed: breaking — `glot translate` exits 1 when any string failed

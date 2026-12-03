@@ -53,4 +53,5 @@ Run in order. All must exit 0 before declaring work complete:
 bunx tsc --noEmit
 bun test
 bun run build
+bun run validate-changelog  # CHANGELOG.md must validate; pass the version to also check the topmost entry
 ```
