@@ -21,9 +21,9 @@
     "glot": "./dist/glot"
   },
   "scripts": {
-    "build": "bun build --compile --minify ./src/index.ts --outfile dist/glot",
-    "build:darwin-arm64": "bun build --compile --target=bun-darwin-arm64 --minify ./src/index.ts --outfile dist/glot-darwin-arm64",
-    "build:darwin-x64": "bun build --compile --target=bun-darwin-x64 --minify ./src/index.ts --outfile dist/glot-darwin-amd64",
+    "build": "bun build --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig --minify ./src/index.ts --outfile dist/glot",
+    "build:darwin-arm64": "bun build --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig --target=bun-darwin-arm64 --minify ./src/index.ts --outfile dist/glot-darwin-arm64",
+    "build:darwin-x64": "bun build --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig --target=bun-darwin-x64 --minify ./src/index.ts --outfile dist/glot-darwin-amd64",
     "test": "node --test",
     "typecheck": "tsc --noEmit",
     "validate-changelog": "flatlog validate",
