@@ -9,7 +9,7 @@ export interface ServeToken {
 }
 
 export function tokenPath(config: GlotConfig): string {
-  return join(config.dataDir, "serve.token");
+  return join(config.configDir, "serve.token");
 }
 
 // Loads the persistent bearer token for `glot serve`, generating one on
@@ -18,7 +18,7 @@ export function tokenPath(config: GlotConfig): string {
 // in case it was ever created with looser permissions.
 export function ensureServeToken(config: GlotConfig): ServeToken {
   const path = tokenPath(config);
-  mkdirSync(config.dataDir, { recursive: true });
+  mkdirSync(config.configDir, { recursive: true });
 
   if (existsSync(path)) {
     chmodSync(path, 0o600);

@@ -17,6 +17,7 @@ function baseConfig(overrides: Partial<GlotConfig> = {}): GlotConfig {
     apiKey: "",
     lang: "",
     dataDir: "/data",
+    configDir: "",
     glossaryDir: mkdtempSync(join(tmpdir(), "glot-glossary-")),
     promptsDir: "",
     coreDir: mkdtempSync(join(tmpdir(), "glot-core-")),

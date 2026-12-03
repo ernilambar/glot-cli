@@ -15,6 +15,7 @@ function baseConfig(overrides: Partial<GlotConfig> = {}): GlotConfig {
     apiKey: "",
     lang: "",
     dataDir: "",
+    configDir: "",
     glossaryDir: "",
     promptsDir: "",
     coreDir: "",

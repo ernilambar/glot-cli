@@ -6,6 +6,7 @@ export interface GlotConfig {
   apiKey: string;
   lang: string;
   dataDir: string;
+  configDir: string; // machine-local; holds serve.token. Never follows GLOT_DATA_DIR.
   glossaryDir: string;
   promptsDir: string;
   coreDir: string;

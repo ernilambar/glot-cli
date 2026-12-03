@@ -12,7 +12,8 @@ function baseConfig(overrides: Partial<GlotConfig> = {}): GlotConfig {
     modelId: "",
     apiKey: "",
     lang: "",
-    dataDir: join(mkdtempSync(join(tmpdir(), "glot-serve-")), "data"),
+    dataDir: join(mkdtempSync(join(tmpdir(), "glot-serve-data-")), "data"),
+    configDir: join(mkdtempSync(join(tmpdir(), "glot-serve-")), "config"),
     glossaryDir: "",
     promptsDir: "",
     coreDir: "",
@@ -27,7 +28,7 @@ function baseConfig(overrides: Partial<GlotConfig> = {}): GlotConfig {
   };
 }
 
-test("ensureServeToken: creates dataDir and a 64-char hex token on first run", () => {
+test("ensureServeToken: creates configDir and a 64-char hex token on first run", () => {
   const config = baseConfig();
   const { path, token } = ensureServeToken(config);
 
@@ -48,7 +49,7 @@ test("ensureServeToken: reuses an existing token instead of regenerating", () =>
 test("ensureServeToken: tightens permissions on a pre-existing loose-perm token file", () => {
   const config = baseConfig();
   const dir = mkdtempSync(join(tmpdir(), "glot-serve-existing-"));
-  config.dataDir = dir;
+  config.configDir = dir;
   const path = tokenPath(config);
   writeFileSync(path, "a".repeat(64), { mode: 0o644 });
 
@@ -58,9 +59,27 @@ test("ensureServeToken: tightens permissions on a pre-existing loose-perm token 
   assert.equal(statSync(path).mode & 0o777, 0o600);
 });
 
-test("ensureServeToken: is a no-op idempotent path when dataDir already exists", () => {
+test("ensureServeToken: is a no-op idempotent path when configDir already exists", () => {
   const config = baseConfig();
   ensureServeToken(config);
   assert.doesNotThrow(() => ensureServeToken(config));
-  assert.ok(existsSync(config.dataDir));
+  assert.ok(existsSync(config.configDir));
+});
+
+test("tokenPath: lives under configDir", () => {
+  const config = baseConfig();
+  assert.equal(tokenPath(config), join(config.configDir, "serve.token"));
+});
+
+test("tokenPath: changing dataDir does not change the token path", () => {
+  const config = baseConfig();
+  const before = tokenPath(config);
+  config.dataDir = "/somewhere/else";
+  assert.equal(tokenPath(config), before);
+});
+
+test("ensureServeToken: does not write into dataDir", () => {
+  const config = baseConfig();
+  ensureServeToken(config);
+  assert.ok(!existsSync(join(config.dataDir, "serve.token")));
 });

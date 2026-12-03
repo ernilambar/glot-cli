@@ -29,6 +29,7 @@ export function loadConfigFromEnv(): GlotConfig {
     apiKey: process.env.GLOT_API_KEY ?? "",
     lang: process.env.GLOT_LANG ?? "",
     dataDir,
+    configDir: join(homedir(), ".config", "glot-cli"),
     glossaryDir: join(dataDir, "glossary"),
     promptsDir: join(dataDir, "prompts"),
     coreDir: join(dataDir, "core"),

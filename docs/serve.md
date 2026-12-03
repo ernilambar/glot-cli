@@ -6,7 +6,7 @@ glot serve --port 49701
 
 Starts a local, read-only REST API exposing glossary lookup, the core translation cache, and AI translation — for other local tools (e.g. a WordPress plugin) to call into instead of reimplementing them. Binds to `127.0.0.1` only.
 
-On first run, a bearer token is generated at `$GLOT_DATA_DIR/serve.token` (default: `~/.config/glot-cli/serve.token`). Every request requires it:
+On first run, a bearer token is generated at `~/.config/glot-cli/serve.token`. This path is fixed and does not follow `GLOT_DATA_DIR`. Every request requires it:
 
 ```bash
 TOKEN=$(cat ~/.config/glot-cli/serve.token)
