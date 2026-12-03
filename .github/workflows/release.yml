@@ -17,6 +17,13 @@ jobs:
             suffix: darwin-arm64
           - target: bun-darwin-x64
             suffix: darwin-amd64
+          - target: bun-linux-x64
+            suffix: linux-amd64
+          - target: bun-linux-arm64
+            suffix: linux-arm64
+          - target: bun-windows-x64
+            suffix: windows-amd64
+            ext: .exe
     steps:
       - uses: actions/checkout@v4
 
@@ -29,16 +36,17 @@ jobs:
       - name: Build
         run: |
           mkdir -p dist
-          bun build --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig --target=${{ matrix.target }} --minify ./src/index.ts --outfile dist/glot-${{ matrix.suffix }}
+          bun build --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig --target=${{ matrix.target }} --minify ./src/index.ts --outfile dist/glot-${{ matrix.suffix }}${{ matrix.ext }}
 
       - name: Sign and verify
+        if: startsWith(matrix.target, 'bun-darwin')
         run: |
-          codesign --force --sign - dist/glot-${{ matrix.suffix }}
-          codesign --verify dist/glot-${{ matrix.suffix }}
+          codesign --force --sign - dist/glot-${{ matrix.suffix }}${{ matrix.ext }}
+          codesign --verify dist/glot-${{ matrix.suffix }}${{ matrix.ext }}
 
       - name: Verify binary runs
         if: matrix.suffix == 'darwin-arm64'
-        run: ./dist/glot-${{ matrix.suffix }} --version
+        run: ./dist/glot-${{ matrix.suffix }}${{ matrix.ext }} --version
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
