@@ -3,7 +3,7 @@ import pLimit from "p-limit";
 import type { UsageInfo } from "../ai-client.ts";
 import type { GlotConfig } from "../config.ts";
 import { deps } from "../deps.ts";
-import { GlotRuntimeError, GlotValidationError } from "../errors.ts";
+import { GlotValidationError } from "../errors.ts";
 import { buildGlossaryIndex, loadGlossary, matchingGlossaryTerms } from "../glossary.ts";
 import { languageName, validateLang } from "../languages.ts";
 import { clearFuzzy, coreCacheKey, detectPluralCount, isTranslated } from "../po/entry.ts";
@@ -135,11 +135,7 @@ export async function runTranslate(
   const failed: FailedEntry[] = [];
 
   if (missingEntries.length === 0) {
-    try {
-      pf.save(input);
-    } catch (err) {
-      throw new GlotRuntimeError(`cannot write file: ${err instanceof Error ? err.message : String(err)}`);
-    }
+    pf.save(input);
     return {
       outcome: "translated",
       savedPath: input,
@@ -332,11 +328,7 @@ export async function runTranslate(
     ),
   );
 
-  try {
-    pf.save(input);
-  } catch (err) {
-    throw new GlotRuntimeError(`cannot write file: ${err instanceof Error ? err.message : String(err)}`);
-  }
+  pf.save(input);
 
   const usage = usageComplete && totalUsage.totalTokens > 0 ? totalUsage : null;
 

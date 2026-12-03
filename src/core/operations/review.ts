@@ -22,7 +22,7 @@ export type ReviewEvent =
 
 export type ReviewResult =
   | { outcome: "noStrings" }
-  | { outcome: "reviewed"; report: ReviewItem[]; total: number; usage: UsageInfo | null };
+  | { outcome: "reviewed"; report: ReviewItem[]; total: number; usage: UsageInfo | null; failedBatches: number };
 
 const PLACEHOLDER_RE = /%(\d+\$)?[sd]/;
 const URL_OR_EMAIL_ONLY_RE = /^(https?:\/\/\S+|mailto:\S+|[^\s@]+@[^\s@]+\.[^\s@]+)$/i;
@@ -85,6 +85,7 @@ export async function runReview(
   const totalUsage: UsageInfo = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
   let usageComplete = true;
   let completed = 0;
+  let failedBatches = 0;
 
   const limiter = pLimit(config.concurrency);
   await Promise.all(
@@ -123,6 +124,7 @@ export async function runReview(
           }
         } catch (err) {
           completed++;
+          failedBatches++;
           usageComplete = false;
           const message = err instanceof Error ? err.message : String(err);
           if (!machineFmt) {
@@ -150,5 +152,5 @@ export async function runReview(
 
   const usage = usageComplete && totalUsage.totalTokens > 0 ? totalUsage : null;
 
-  return { outcome: "reviewed", report, total: entries.length, usage };
+  return { outcome: "reviewed", report, total: entries.length, usage, failedBatches };
 }

@@ -1,7 +1,7 @@
 import type { GlotConfig } from "../../core/config.ts";
 import { runTranslate } from "../../core/operations/translate.ts";
-import type { TranslateEvent } from "../../core/operations/translate.ts";
-import { handleError } from "../exit.ts";
+import type { TranslateEvent, TranslateResult } from "../../core/operations/translate.ts";
+import { exit, handleError } from "../exit.ts";
 
 function printEvent(event: TranslateEvent): void {
   switch (event.type) {
@@ -45,32 +45,36 @@ export async function runTranslateCommand(
   limit: number,
   debug: boolean,
 ): Promise<void> {
+  let result: TranslateResult;
   try {
-    const result = await runTranslate({ ...config, debug }, input, lang, limit, printEvent);
-
-    if (result.outcome === "alreadyTranslated") {
-      process.stdout.write("Nothing to do. File is already fully translated.\n");
-      return;
-    }
-
-    process.stdout.write(`\nSaved: ${result.savedPath}\n`);
-    process.stdout.write(`Translated: ${result.translated}  Failed: ${result.failed.length}\n`);
-    if (result.usage) {
-      process.stdout.write(
-        `Tokens: input=${result.usage.promptTokens}, output=${result.usage.completionTokens}, total=${result.usage.totalTokens}\n`,
-      );
-    }
-    if (result.failed.length > 0) {
-      process.stdout.write("\nFailed entries:\n");
-      result.failed.slice(0, 10).forEach((f) => {
-        const msgid = f.msgId.length > 80 ? f.msgId.slice(0, 80) : f.msgId;
-        process.stdout.write(`  [${f.error}] ${msgid}\n`);
-      });
-    }
-    if (result.capped) {
-      process.stdout.write(`\nNote: ${result.remaining} string(s) remain. Run again to continue.\n`);
-    }
+    result = await runTranslate({ ...config, debug }, input, lang, limit, printEvent);
   } catch (err) {
     handleError(err, debug);
+  }
+
+  if (result.outcome === "alreadyTranslated") {
+    process.stdout.write("Nothing to do. File is already fully translated.\n");
+    return;
+  }
+
+  process.stdout.write(`\nSaved: ${result.savedPath}\n`);
+  process.stdout.write(`Translated: ${result.translated}  Failed: ${result.failed.length}\n`);
+  if (result.usage) {
+    process.stdout.write(
+      `Tokens: input=${result.usage.promptTokens}, output=${result.usage.completionTokens}, total=${result.usage.totalTokens}\n`,
+    );
+  }
+  if (result.failed.length > 0) {
+    process.stdout.write("\nFailed entries:\n");
+    result.failed.slice(0, 10).forEach((f) => {
+      const msgid = f.msgId.length > 80 ? f.msgId.slice(0, 80) : f.msgId;
+      process.stdout.write(`  [${f.error}] ${msgid}\n`);
+    });
+  }
+  if (result.capped) {
+    process.stdout.write(`\nNote: ${result.remaining} string(s) remain. Run again to continue.\n`);
+  }
+  if (result.failed.length > 0) {
+    exit(1);
   }
 }

@@ -8,7 +8,7 @@ glot translate path/to/file.po --lang ne_NP
 
 - Only untranslated entries are touched.
 - Strings found in the core translation cache are applied directly — no AI call for those.
-- A `.bak` backup is created before the first write.
+- A `.bak` backup is created before glot's first write and is never overwritten; delete it to have the next run create a fresh one.
 - If the file has more strings than `GLOT_MAX_STRINGS`, run again to continue.
 
 Options:

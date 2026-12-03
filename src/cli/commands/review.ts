@@ -1,7 +1,7 @@
 import type { GlotConfig } from "../../core/config.ts";
 import { runReview } from "../../core/operations/review.ts";
-import type { ReviewEvent } from "../../core/operations/review.ts";
-import { handleError } from "../exit.ts";
+import type { ReviewEvent, ReviewResult } from "../../core/operations/review.ts";
+import { exit, handleError } from "../exit.ts";
 import { renderReviewReport } from "../render.ts";
 
 function printEvent(event: ReviewEvent): void {
@@ -23,16 +23,20 @@ function printEvent(event: ReviewEvent): void {
 }
 
 export async function runReviewCommand(config: GlotConfig, input: string, format: string, debug: boolean): Promise<void> {
+  let result: ReviewResult;
   try {
-    const result = await runReview({ ...config, debug }, input, format, printEvent);
-
-    if (result.outcome === "noStrings") {
-      process.stderr.write("No strings found.\n");
-      return;
-    }
-
-    process.stdout.write(renderReviewReport(result.report, result.total, format, result.usage));
+    result = await runReview({ ...config, debug }, input, format, printEvent);
   } catch (err) {
     handleError(err, debug);
+  }
+
+  if (result.outcome === "noStrings") {
+    process.stderr.write("No strings found.\n");
+    return;
+  }
+
+  process.stdout.write(renderReviewReport(result.report, result.total, format, result.usage));
+  if (result.failedBatches > 0) {
+    exit(1);
   }
 }

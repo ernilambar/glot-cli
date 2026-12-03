@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import type { GlotConfig } from "../../src/core/config.ts";
 import { deps } from "../../src/core/deps.ts";
@@ -124,8 +124,13 @@ test("runTranslate: unwritable file throws GlotRuntimeError", { skip: process.ge
   deps.callAI = async () => ({ content: `{"1": "नमस्ते", "2": "संसार"}`, usage: null });
 
   const p = writePo(untranslatedPO);
-  chmodSync(p, 0o444);
-  await assert.rejects(() => runTranslate(baseConfig(), p, "ne_NP", 0), GlotRuntimeError);
+  const dir = dirname(p);
+  chmodSync(dir, 0o500);
+  try {
+    await assert.rejects(() => runTranslate(baseConfig(), p, "ne_NP", 0), GlotRuntimeError);
+  } finally {
+    chmodSync(dir, 0o700);
+  }
 });
 
 test("runTranslate: core cache skips AI", async (t) => {

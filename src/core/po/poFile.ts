@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { GlotRuntimeError } from "../errors.ts";
 import { isFuzzy, isTranslated } from "./entry.ts";
 import { parsePo } from "./parser.ts";
 import type { Entry } from "./types.ts";
@@ -48,6 +49,26 @@ export class PoFile {
   }
 
   save(path: string): void {
-    writeFileSync(path, this.marshal());
+    const tmp = `${path}.tmp-${process.pid}`;
+    let mode: number | undefined;
+    try {
+      mode = statSync(path).mode & 0o7777;
+    } catch {
+      // New file: keep writeFileSync's default mode.
+    }
+    try {
+      writeFileSync(tmp, this.marshal());
+      if (mode !== undefined) {
+        chmodSync(tmp, mode);
+      }
+      renameSync(tmp, path);
+    } catch (err) {
+      try {
+        unlinkSync(tmp);
+      } catch {
+        // Temp file was never created or was already renamed.
+      }
+      throw new GlotRuntimeError(`cannot write file: ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 }

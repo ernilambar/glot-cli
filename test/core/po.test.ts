@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { GlotRuntimeError } from "../../src/core/errors.ts";
 import { detectPluralCount, hasTranslatorComment, occurrences } from "../../src/core/po/entry.ts";
 import { parsePo } from "../../src/core/po/parser.ts";
 import { PoFile } from "../../src/core/po/poFile.ts";
@@ -367,3 +370,54 @@ test("marshalPo: standalone function matches PoFile.marshal()", () => {
   const pf = PoFile.parse(statusPO);
   assert.equal(marshalPo(pf.entries, true), pf.marshal());
 });
+
+// ---------------------------------------------------------------------------
+// PoFile.save: atomic replacement
+// ---------------------------------------------------------------------------
+
+const SAVE_PO = `msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\\n"
+
+msgid "Hello"
+msgstr ""
+`;
+
+test("PoFile.save: replaces the target and preserves its file mode", () => {
+  const dir = mkdtempSync(join(tmpdir(), "glot-save-"));
+  const p = join(dir, "test.po");
+  writeFileSync(p, SAVE_PO);
+  const before = statSync(p).mode & 0o777;
+
+  const pf = PoFile.parseFile(p);
+  pf.entries[1]!.msgStr = "नमस्ते";
+  pf.save(p);
+
+  assert.match(readFileSync(p, "utf8"), /msgstr "नमस्ते"/);
+  assert.equal(statSync(p).mode & 0o777, before);
+  assert.deepEqual(readdirSync(dir), ["test.po"], "no temp file left behind");
+});
+
+test(
+  "PoFile.save: failed write leaves the original intact and removes the temp file",
+  { skip: process.platform === "win32" || process.getuid?.() === 0 },
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), "glot-save-"));
+    const p = join(dir, "test.po");
+    writeFileSync(p, SAVE_PO);
+
+    const pf = PoFile.parseFile(p);
+    pf.entries[1]!.msgStr = "नमस्ते";
+
+    chmodSync(dir, 0o500);
+    try {
+      assert.throws(() => pf.save(p), GlotRuntimeError);
+    } finally {
+      chmodSync(dir, 0o700);
+    }
+
+    assert.equal(readFileSync(p, "utf8"), SAVE_PO);
+    assert.deepEqual(readdirSync(dir), ["test.po"], "no temp file left behind");
+    assert.equal(existsSync(`${p}.tmp-${process.pid}`), false);
+  },
+);

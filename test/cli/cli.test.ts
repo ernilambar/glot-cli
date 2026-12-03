@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { runCli } from "../../src/cli/cli.ts";
 import type { GlotConfig } from "../../src/core/config.ts";
 import { exitDeps } from "../../src/cli/exit.ts";
+import { deps } from "../../src/core/deps.ts";
 import { GlotRuntimeError, GlotValidationError } from "../../src/core/errors.ts";
 import { handleError } from "../../src/cli/exit.ts";
 
@@ -247,4 +248,94 @@ msgstr "नमस्ते"
   written = "";
   await runCli(["translations", "list"], config);
   assert.match(written, /ne_NP/);
+});
+
+// ---------------------------------------------------------------------------
+// runCli: partial AI failures exit 1, after saving what succeeded
+// ---------------------------------------------------------------------------
+
+function aiConfig(overrides: Partial<GlotConfig> = {}): GlotConfig {
+  return baseConfig({
+    endpointUrl: "http://fake",
+    modelId: "m",
+    glossaryDir: mkdtempSync(join(tmpdir(), "glot-glossary-")),
+    promptsDir: mkdtempSync(join(tmpdir(), "glot-prompts-")),
+    coreDir: mkdtempSync(join(tmpdir(), "glot-core-")),
+    translationsDir: mkdtempSync(join(tmpdir(), "glot-translations-")),
+    ...overrides,
+  });
+}
+
+const TWO_STRINGS_PO = `msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\\n"
+
+msgid "Hello"
+msgstr ""
+
+msgid "World"
+msgstr ""
+`;
+
+test("runCli: translate exits 1 when a string fails, file still saved with successes", async (t) => {
+  const codes = mockExit(t);
+  t.mock.method(process.stdout, "write", () => true);
+
+  const original = deps.callAI;
+  t.after(() => {
+    deps.callAI = original;
+  });
+  deps.callAI = async () => ({ content: `{"1": "नमस्ते"}`, usage: null });
+
+  const dir = mkdtempSync(join(tmpdir(), "glot-po-"));
+  const p = join(dir, "test.po");
+  writeFileSync(p, TWO_STRINGS_PO);
+
+  await assert.rejects(() => runCli(["translate", p, "--lang", "ne_NP"], aiConfig()), ExitSentinel);
+  assert.deepEqual(codes, [1]);
+  assert.match(readFileSync(p, "utf8"), /msgstr "नमस्ते"/);
+});
+
+test("runCli: translate does not exit when every string succeeds", async (t) => {
+  mockExit(t); // fail loudly if exit() is unexpectedly called
+  t.mock.method(process.stdout, "write", () => true);
+
+  const original = deps.callAI;
+  t.after(() => {
+    deps.callAI = original;
+  });
+  deps.callAI = async () => ({ content: `{"1": "नमस्ते", "2": "संसार"}`, usage: null });
+
+  const dir = mkdtempSync(join(tmpdir(), "glot-po-"));
+  const p = join(dir, "test.po");
+  writeFileSync(p, TWO_STRINGS_PO);
+
+  await runCli(["translate", p, "--lang", "ne_NP"], aiConfig());
+  assert.match(readFileSync(p, "utf8"), /msgstr "संसार"/);
+});
+
+test("runCli: review exits 1 when an AI batch fails, report still printed", async (t) => {
+  const codes = mockExit(t);
+  let written = "";
+  t.mock.method(process.stdout, "write", (chunk: string) => {
+    written += chunk;
+    return true;
+  });
+  t.mock.method(process.stderr, "write", () => true);
+
+  const original = deps.callAI;
+  t.after(() => {
+    deps.callAI = original;
+  });
+  deps.callAI = async () => {
+    throw new GlotRuntimeError("endpoint down");
+  };
+
+  const dir = mkdtempSync(join(tmpdir(), "glot-po-"));
+  const p = join(dir, "test.po");
+  writeFileSync(p, TWO_STRINGS_PO);
+
+  await assert.rejects(() => runCli(["review", p, "--format", "json"], aiConfig()), ExitSentinel);
+  assert.deepEqual(codes, [1]);
+  assert.match(written, /\[\]/);
 });
