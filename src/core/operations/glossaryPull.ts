@@ -177,7 +177,7 @@ export async function runGlossaryPull(
     if (row.length < 4) {
       continue;
     }
-    const clean = row.map((f) => f.replaceAll("\t", " "));
+    const clean = row.map((f) => f.replace(/[\t\r\n]+/g, " "));
     lines.push(clean.join("\t"));
   }
   writeFileSync(dest, lines.map((l) => `${l}\n`).join(""));

@@ -22,6 +22,7 @@ function emptyEntry(): Entry {
     extractedComments: [],
     references: [],
     flags: [],
+    previous: [],
     obsolete: false,
     commentOrder: [],
     isHeader: false,
@@ -45,6 +46,8 @@ function scanCommentOrder(block: string): string[] {
       kind = "reference";
     } else if (l.startsWith("#,")) {
       kind = "flag";
+    } else if (l.startsWith("#|")) {
+      kind = "previous";
     } else {
       kind = "translator";
     }
@@ -113,6 +116,7 @@ function fromRaw(raw: GetTextTranslation, obsolete: boolean, commentOrder: strin
   e.extractedComments = splitComment(comments?.extracted);
   e.references = splitComment(comments?.reference);
   e.flags = splitFlags(comments?.flag);
+  e.previous = splitComment(comments?.previous);
 
   e.isHeader = e.msgCtxt === "" && e.msgId === "" && !obsolete;
 

@@ -1,13 +1,6 @@
-import type { GlotConfig } from "../config.ts";
-import { deps } from "../deps.ts";
-import { GlotRuntimeError } from "../errors.ts";
-import { buildGlossaryIndex, loadGlossary, matchingGlossaryTerms } from "../glossary.ts";
-import { languageName } from "../languages.ts";
-import { loadSystemPrompt } from "../core-translations.ts";
-import { isFuzzy, isTranslated } from "../po/entry.ts";
+import { clearFuzzy, isFuzzy, isTranslated } from "../po/entry.ts";
 import type { PoFile } from "../po/poFile.ts";
 import type { Entry } from "../po/types.ts";
-import { buildBatchPrompt, parseBatchResponse } from "../prompts.ts";
 
 export type EntryStatus = "translated" | "untranslated" | "fuzzy";
 
@@ -75,44 +68,21 @@ export function applyEditorEdits(rows: EditorRow[], posted: Record<string, strin
     if (plural) {
       const entry = byPos.get(Number(plural[1]));
       if (entry && entry.msgIdPlural !== "") {
-        entry.msgStrPlural[Number(plural[2])] = value;
+        const index = Number(plural[2]);
+        if (entry.msgStrPlural[index] !== value) {
+          entry.msgStrPlural[index] = value;
+          clearFuzzy(entry);
+        }
       }
       continue;
     }
     const plain = key.match(PLAIN_FIELD_RE);
     if (plain) {
       const entry = byPos.get(Number(plain[1]));
-      if (entry && entry.msgIdPlural === "") {
+      if (entry && entry.msgIdPlural === "" && entry.msgStr !== value) {
         entry.msgStr = value;
+        clearFuzzy(entry);
       }
     }
   }
-}
-
-export interface TranslateSingleResult {
-  translation: string;
-}
-
-// Single-string counterpart to runTranslate's batch AI path — same
-// glossary-aware AI call, but for one on-demand string per button click
-// rather than a whole file's worth of batches. Always calls the AI: the
-// core-cache candidates for a msgid are already surfaced as "Core" chips
-// at page load (see findCoreMatches), so this button is specifically the
-// "ask the AI" action rather than a core-cache shortcut.
-export async function translateSingle(config: GlotConfig, msgId: string, lang: string): Promise<TranslateSingleResult> {
-  const glossary = loadGlossary(config.glossaryDir, lang);
-  const glossaryIdx = buildGlossaryIndex(glossary);
-  const systemPrompt = loadSystemPrompt(config, lang);
-  const matches = matchingGlossaryTerms(msgId, glossary, glossaryIdx);
-  const langName = languageName(lang, deps.loadValidLanguages());
-
-  const prompt = buildBatchPrompt([{ msgId, matches }], langName);
-  const result = await deps.callAI(config, prompt, systemPrompt, 0.1);
-  const [translation] = parseBatchResponse(result.content, 1);
-
-  if (!translation) {
-    throw new GlotRuntimeError("AI did not return a translation");
-  }
-
-  return { translation };
 }

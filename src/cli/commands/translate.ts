@@ -1,4 +1,5 @@
 import type { GlotConfig } from "../../core/config.ts";
+import { GlotValidationError } from "../../core/errors.ts";
 import { runTranslate } from "../../core/operations/translate.ts";
 import type { TranslateEvent, TranslateResult } from "../../core/operations/translate.ts";
 import { exit, handleError } from "../exit.ts";
@@ -47,6 +48,9 @@ export async function runTranslateCommand(
 ): Promise<void> {
   let result: TranslateResult;
   try {
+    if (!Number.isInteger(limit) || limit < 0) {
+      throw new GlotValidationError("--limit must be a non-negative integer");
+    }
     result = await runTranslate({ ...config, debug }, input, lang, limit, printEvent);
   } catch (err) {
     handleError(err, debug);

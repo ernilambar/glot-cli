@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { GlotConfig } from "../../src/core/config.ts";
 import { deps } from "../../src/core/deps.ts";
-import { GlotNotFoundError, GlotValidationError } from "../../src/core/errors.ts";
+import { GlotNotFoundError, GlotRuntimeError, GlotValidationError } from "../../src/core/errors.ts";
 import type { ApiTranslateInput } from "../../src/core/operations/apiTranslate.ts";
 import { runApiTranslate } from "../../src/core/operations/apiTranslate.ts";
 
@@ -332,4 +332,42 @@ test("runApiTranslate: batchDelay is ignored — single-call path never sleeps",
   const start = performance.now();
   await runApiTranslate(baseConfig({ batchDelay: 1 }), baseInput());
   assert.ok(performance.now() - start < 500, "runApiTranslate must not sleep for batchDelay");
+});
+
+// ---------------------------------------------------------------------------
+// Placeholder validation of AI output
+// ---------------------------------------------------------------------------
+
+test("runApiTranslate: singular AI translation dropping a placeholder is rejected", async (t) => {
+  withDeps(t, {
+    loadCoreTranslations: () => ({}),
+    callAI: async () => ({ content: `{"1": "बिदा"}`, usage: null }),
+  });
+  await assert.rejects(
+    () => runApiTranslate(baseConfig(), baseInput({ msgId: "Bye %s" })),
+    (err: unknown) => err instanceof GlotRuntimeError && err.message === "placeholder mismatch",
+  );
+});
+
+test("runApiTranslate: a plural form using the singular's placeholder set is accepted", async (t) => {
+  withDeps(t, {
+    loadCoreTranslations: () => ({}),
+    callAI: async () => ({ content: `["%d वस्तु", "%d वस्तुहरू"]`, usage: null }),
+  });
+  const result = await runApiTranslate(
+    baseConfig(),
+    pluralInput({ msgId: "item", msgIdPlural: "%d items" }),
+  );
+  assert.deepEqual(result, { kind: "plural", translations: ["%d वस्तु", "%d वस्तुहरू"], source: "ai" });
+});
+
+test("runApiTranslate: plural AI translation dropping a placeholder is rejected", async (t) => {
+  withDeps(t, {
+    loadCoreTranslations: () => ({}),
+    callAI: async () => ({ content: `["%d वस्तु", "वस्तुहरू"]`, usage: null }),
+  });
+  await assert.rejects(
+    () => runApiTranslate(baseConfig(), pluralInput()),
+    (err: unknown) => err instanceof GlotRuntimeError && err.message === "placeholder mismatch",
+  );
 });

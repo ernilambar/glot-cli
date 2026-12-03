@@ -79,6 +79,10 @@ export async function runCli(argv: string[], config: GlotConfig): Promise<void> 
     .version(VERSION)
     .alias("version", "V")
     .alias("help", "h")
+    .option("debug", { type: "boolean", default: false, describe: "Show raw technical detail alongside error messages" })
+    .middleware((args) => {
+      config = { ...config, debug: args.debug === true };
+    })
     .fail((msg, err) => {
       if (err) {
         throw err;
@@ -93,8 +97,7 @@ export async function runCli(argv: string[], config: GlotConfig): Promise<void> 
         y
           .positional("file", { type: "string", demandOption: true, describe: "Input .po file" })
           .option("lang", { type: "string", default: "", describe: "Target locale code" })
-          .option("limit", { type: "number", default: 0, describe: "Max strings this run (0 = GLOT_MAX_STRINGS)" })
-          .option("debug", { type: "boolean", default: false, describe: "Show raw technical detail alongside error messages" }),
+          .option("limit", { type: "number", default: 0, describe: "Max strings this run (0 = GLOT_MAX_STRINGS)" }),
       async (args) => {
         const lang = args.lang as string;
         if (!lang) {
@@ -115,8 +118,7 @@ export async function runCli(argv: string[], config: GlotConfig): Promise<void> 
             choices: ["text", "table", "json", "csv", "markdown"],
             default: "text",
             describe: "Output format",
-          })
-          .option("debug", { type: "boolean", default: false, describe: "Show raw technical detail alongside error messages" }),
+          }),
       async (args) => {
         await runReviewCommand(config, args.file as string, args.format as string, args.debug as boolean);
       },
@@ -144,8 +146,7 @@ export async function runCli(argv: string[], config: GlotConfig): Promise<void> 
             describe: "Target locale code for AI-translate (overrides GLOT_LANG); editing/saving works without it",
           })
           .option("port", { type: "number", default: 49700, describe: "Port to serve on" })
-          .option("open", { type: "boolean", default: true, describe: "Open the browser automatically" })
-          .option("debug", { type: "boolean", default: false, describe: "Show raw technical detail alongside error messages" }),
+          .option("open", { type: "boolean", default: true, describe: "Open the browser automatically" }),
       (args) => {
         runBrowseCommand(
           config,
@@ -162,8 +163,7 @@ export async function runCli(argv: string[], config: GlotConfig): Promise<void> 
       "Start a local read-only REST API.",
       (y) =>
         y
-          .option("port", { type: "number", default: 49701, describe: "Port to serve on" })
-          .option("debug", { type: "boolean", default: false, describe: "Show raw technical detail alongside error messages" }),
+          .option("port", { type: "number", default: 49701, describe: "Port to serve on" }),
       (args) => {
         runServeCommand(config, args.port as number, args.debug as boolean);
       },
@@ -171,8 +171,7 @@ export async function runCli(argv: string[], config: GlotConfig): Promise<void> 
     .command(
       "info",
       "Show the active configuration and test the AI connection (sends one request).",
-      (y) =>
-        y.option("debug", { type: "boolean", default: false, describe: "Show raw technical detail alongside error messages" }),
+      () => {},
       async (args) => {
         await runInfoCommand(config, args.debug as boolean);
       },

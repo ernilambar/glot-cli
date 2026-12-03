@@ -1,34 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
-import type { GlotConfig } from "../../src/core/config.ts";
-import { deps } from "../../src/core/deps.ts";
-import { applyEditorEdits, buildEditorView, findCoreMatches, translateSingle } from "../../src/core/operations/serveEditor.ts";
+import { applyEditorEdits, buildEditorView, findCoreMatches } from "../../src/core/operations/serveEditor.ts";
 import { PoFile } from "../../src/core/po/poFile.ts";
-
-function baseConfig(overrides: Partial<GlotConfig> = {}): GlotConfig {
-  return {
-    endpointUrl: "http://fake",
-    modelId: "m",
-    apiKey: "",
-    lang: "",
-    dataDir: "",
-    configDir: "",
-    glossaryDir: mkdtempSync(join(tmpdir(), "glot-glossary-")),
-    promptsDir: mkdtempSync(join(tmpdir(), "glot-prompts-")),
-    coreDir: mkdtempSync(join(tmpdir(), "glot-core-")),
-    translationsDir: mkdtempSync(join(tmpdir(), "glot-translations-")),
-    maxStrings: 200,
-    batchSize: 10,
-    concurrency: 1,
-    requestTimeout: 0,
-    batchDelay: 0,
-    debug: false,
-    ...overrides,
-  };
-}
 
 const SAMPLE_PO = `msgid ""
 msgstr ""
@@ -103,26 +76,29 @@ test("findCoreMatches: skips plural (array) values instead of stringifying them"
   assert.deepEqual(findCoreMatches(core, "Hello"), [{ value: "नमस्ते", ctxt: "" }]);
 });
 
-test("translateSingle: always calls AI, even when the core cache has a match", async (t) => {
-  const original = deps.callAI;
-  t.after(() => {
-    deps.callAI = original;
-  });
-  deps.callAI = async () => ({ content: `{"1": "संसार"}`, usage: null });
+test("applyEditorEdits: editing a fuzzy entry clears its fuzzy flag", () => {
+  const pf = PoFile.parse(`msgid ""
+msgstr ""
 
-  const result = await translateSingle(baseConfig(), "World", "ne_NP");
-  assert.deepEqual(result, { translation: "संसार" });
+#, fuzzy
+msgid "Hello"
+msgstr "पुरानो"
+`);
+  const rows = buildEditorView(pf);
+  applyEditorEdits(rows, { entry_0_msgstr: "नमस्ते" });
+  assert.deepEqual(pf.translatableEntries()[0]!.flags, []);
 });
 
-test("translateSingle: batchDelay is ignored — single-call path never sleeps", async (t) => {
-  const original = deps.callAI;
-  t.after(() => {
-    deps.callAI = original;
-  });
-  deps.callAI = async () => ({ content: `{"1": "संसार"}`, usage: null });
+test("applyEditorEdits: an unchanged fuzzy entry keeps its fuzzy flag", () => {
+  const pf = PoFile.parse(`msgid ""
+msgstr ""
 
-  const start = performance.now();
-  await translateSingle(baseConfig({ batchDelay: 1 }), "World", "ne_NP");
-  assert.ok(performance.now() - start < 500, "translateSingle must not sleep for batchDelay");
+#, fuzzy
+msgid "Hello"
+msgstr "पुरानो"
+`);
+  const rows = buildEditorView(pf);
+  applyEditorEdits(rows, { entry_0_msgstr: "पुरानो" });
+  assert.deepEqual(pf.translatableEntries()[0]!.flags, ["fuzzy"]);
 });
 

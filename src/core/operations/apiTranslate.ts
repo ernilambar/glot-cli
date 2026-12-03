@@ -5,6 +5,7 @@ import { GlotNotFoundError, GlotRuntimeError, GlotValidationError } from "../err
 import { buildGlossaryIndex, loadGlossary, matchingGlossaryTerms } from "../glossary.ts";
 import { languageName, validateLang } from "../languages.ts";
 import { coreCacheKey } from "../po/entry.ts";
+import { placeholdersMatch, pluralFormValid } from "../po/placeholders.ts";
 import { buildBatchPrompt, buildPluralPrompt, parseBatchResponse, parsePluralResponse } from "../prompts.ts";
 
 export type TranslateMode = "cache" | "cache-then-ai" | "ai";
@@ -92,6 +93,9 @@ export async function runApiTranslate(config: GlotConfig, input: ApiTranslateInp
     if (translations.every((t) => t === "")) {
       throw new GlotRuntimeError("AI did not return any translations");
     }
+    if (!translations.every((t) => pluralFormValid(input.msgId, input.msgIdPlural!, t))) {
+      throw new GlotRuntimeError("placeholder mismatch");
+    }
     return { kind: "plural", translations, source: "ai" };
   }
 
@@ -103,6 +107,9 @@ export async function runApiTranslate(config: GlotConfig, input: ApiTranslateInp
   const [translation] = parseBatchResponse(result.content, 1);
   if (!translation) {
     throw new GlotRuntimeError("AI did not return a translation");
+  }
+  if (!placeholdersMatch(input.msgId, translation)) {
+    throw new GlotRuntimeError("placeholder mismatch");
   }
   return { kind: "singular", translation, source: "ai" };
 }

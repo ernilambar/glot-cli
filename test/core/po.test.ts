@@ -108,6 +108,50 @@ msgstr "अहिले \\"बचत गर्नुहोस्\\" थिच्
   assert.equal(entries[1]!.msgId, 'Click "Save" now');
 });
 
+test("PO writer: backslashes, leading/embedded quotes, tabs and CR survive a round trip", () => {
+  const cases = ["C:\\foo\\bar", '"leading quote', 'a "quoted" word', "tab\there", "carriage\rreturn", '\\"both\\"'];
+  for (const value of cases) {
+    const e = makeEntry({ msgId: value, msgStr: value });
+    const back = parsePo(marshalPo([e]));
+    assert.equal(back.entries[0]!.msgId, value, `msgid ${JSON.stringify(value)}`);
+    assert.equal(back.entries[0]!.msgStr, value, `msgstr ${JSON.stringify(value)}`);
+  }
+});
+
+test("ParsePo/writer: #| previous comments are preserved in order", () => {
+  const src = `msgid ""
+msgstr ""
+
+#| msgid "Old text"
+msgid "New text"
+msgstr "नयाँ पाठ"
+`;
+  const pf = PoFile.parse(src);
+  assert.deepEqual(pf.entries[1]!.previous, ['msgid "Old text"']);
+  assert.equal(pf.marshal(), src);
+});
+
+test("ParsePo: adjacent obsolete entries without a blank line stay separate", () => {
+  const src = `msgid ""
+msgstr ""
+
+#~ msgid "one"
+#~ msgstr "एक"
+#~ msgid "two"
+#~ msgstr "दुई"
+`;
+  const pf = PoFile.parse(src);
+  assert.equal(pf.entries.length, 3);
+  assert.equal(pf.entries[1]!.msgId, "one");
+  assert.equal(pf.entries[1]!.msgStr, "एक");
+  assert.equal(pf.entries[2]!.msgId, "two");
+  assert.equal(pf.entries[2]!.msgStr, "दुई");
+
+  const reparsed = PoFile.parse(pf.marshal());
+  assert.equal(reparsed.entries.length, 3);
+  assert.equal(reparsed.entries[2]!.msgId, "two");
+});
+
 test("ParsePo: non-PO input rejected", () => {
   assert.throws(() => parsePo("plain text\nno keywords\n"));
 });
@@ -173,6 +217,7 @@ test("Entry: occurrences", () => {
     extractedComments: [],
     references: ["src/a.php:10 src/b.php:20"],
     flags: [],
+    previous: [],
     obsolete: false,
     commentOrder: [],
     isHeader: false,
@@ -194,6 +239,7 @@ function makeEntry(overrides: Partial<Entry>): Entry {
     extractedComments: [],
     references: [],
     flags: [],
+    previous: [],
     obsolete: false,
     commentOrder: [],
     isHeader: false,
@@ -229,6 +275,7 @@ test("Entry: hasTranslatorComment", () => {
     extractedComments: [],
     references: [],
     flags: [],
+    previous: [],
     obsolete: false,
     commentOrder: [],
     isHeader: false,

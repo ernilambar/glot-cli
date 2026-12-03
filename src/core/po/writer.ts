@@ -1,11 +1,10 @@
 import type { Entry } from "./types.ts";
 
-// Values are always pre-split on "\n" before reaching this function, so only
-// the unescaped-double-quote regex ever fires. Quirk preserved intentionally:
-// a leading quote at index 0 is not escaped, since the regex requires a
-// preceding non-backslash character.
+// Values are always pre-split on "\n" before reaching this function. Order
+// matters: backslashes are doubled first so the escapes introduced for a
+// quote/tab/CR are not themselves re-escaped.
 function escapeSpecialCharacters(s: string): string {
-  return s.replace(/([^\\])(")/g, '$1\\"');
+  return s.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\t", "\\t").replaceAll("\r", "\\r");
 }
 
 function writePOField(field: string, value: string): string {
@@ -26,7 +25,7 @@ function writePOField(field: string, value: string): string {
   return `${field} "${escapeSpecialCharacters(value)}"\n`;
 }
 
-const DEFAULT_COMMENT_ORDER = ["translator", "extracted", "reference", "flag"];
+const DEFAULT_COMMENT_ORDER = ["translator", "extracted", "reference", "flag", "previous"];
 
 function writeCommentKind(kind: string, e: Entry): string {
   switch (kind) {
@@ -38,6 +37,8 @@ function writeCommentKind(kind: string, e: Entry): string {
       return e.references.map((r) => `#: ${r}\n`).join("");
     case "flag":
       return e.flags.length > 0 ? `#, ${e.flags.join(", ")}\n` : "";
+    case "previous":
+      return e.previous.map((p) => `#| ${p}\n`).join("");
     default:
       return "";
   }

@@ -192,6 +192,20 @@ test("callAI: network failure throws immediately without retry", async (t) => {
   assert.equal(calls, 1);
 });
 
+test("callAI: a timeout reports the configured limit, not a connectivity failure", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => {
+    const err = new Error("The operation was aborted due to timeout");
+    err.name = "TimeoutError";
+    throw err;
+  });
+  await assert.rejects(
+    () => callAI(baseConfig({ requestTimeout: 30 }), "p", "", 0),
+    (err: unknown) =>
+      err instanceof GlotRuntimeError &&
+      err.message === "AI request timed out after 30s — raise GLOT_REQUEST_TIMEOUT",
+  );
+});
+
 test("callAI: retries on 429 three times with backoff, then throws", async (t) => {
   const realSetTimeout = globalThis.setTimeout;
   const delays: number[] = [];

@@ -149,3 +149,11 @@ export function placeholdersMatch(source: string, translation: string): boolean 
   const kb = b.placeholders.map(key).sort();
   return ka.length === kb.length && ka.every((v, i) => v === kb[i]);
 }
+
+// A plural form may legitimately follow either source: form 0 often mirrors
+// the singular ("%d comment"), while other forms mirror the plural. Strict
+// comparison against only one of them would reject valid translations (a
+// singular "%d" in form 0, or a plural-only "%d" elsewhere).
+export function pluralFormValid(singular: string, plural: string, form: string): boolean {
+  return placeholdersMatch(singular, form) || placeholdersMatch(plural, form);
+}

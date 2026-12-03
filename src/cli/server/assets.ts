@@ -485,17 +485,32 @@ document.querySelectorAll('[data-translate]').forEach(btn => {
       const textarea = pair.querySelector('textarea');
       const row = btn.closest('.row');
 
+      const payload = { msgid };
+      if (btn.dataset.msgctxt) payload.msgctxt = btn.dataset.msgctxt;
+      if (btn.dataset.comment) payload.comment = btn.dataset.comment;
+      if (btn.dataset.msgidPlural) {
+         payload.msgid_plural = btn.dataset.msgidPlural;
+         payload.nplurals = Number(btn.dataset.nplurals);
+      }
+
       btn.disabled = true;
       row.classList.add('is-translating');
       try {
          const res = await fetch('/api/translate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ msgid })
+            body: JSON.stringify(payload)
          });
          const data = await res.json();
          if (!res.ok || data.error) throw new Error(data.error || 'Translation failed');
-         showSuggestion(textarea, data.translation);
+         if (data.translations) {
+            data.translations.forEach((text, i) => {
+               const area = row.querySelector('textarea[data-plural-form="' + i + '"]');
+               if (area) area.value = text;
+            });
+         } else {
+            showSuggestion(textarea, data.translation);
+         }
       } catch (err) {
          alert(err.message);
       } finally {

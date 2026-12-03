@@ -1,5 +1,6 @@
 import { VERSION } from "../../core/config.ts";
 import type { CoreMatch, EditorRow } from "../../core/operations/serveEditor.ts";
+import type { Entry } from "../../core/po/types.ts";
 import { FAVICON_BASE64, STYLE_CSS, SCRIPT_JS } from "./assets.ts";
 
 export function escapeHtml(s: string): string {
@@ -59,11 +60,19 @@ function renderApprovedSuggestions(matches: CoreMatch[] | undefined, currentValu
     .join("");
 }
 
-function renderTranslateButton(msgId: string, glotEnabled: boolean): string {
+function renderTranslateButton(e: Entry, nplurals: number, glotEnabled: boolean): string {
   if (!glotEnabled) {
     return "";
   }
-  return `<button type="button" class="icon-btn" data-translate="${escapeHtml(msgId)}" title="Translate with AI">${ICON_TRANSLATE}</button>`;
+  const attrs = [
+    `data-translate="${escapeHtml(e.msgId)}"`,
+    `data-msgctxt="${escapeHtml(e.msgCtxt)}"`,
+    `data-comment="${escapeHtml(e.extractedComments.join(" "))}"`,
+  ];
+  if (e.msgIdPlural !== "") {
+    attrs.push(`data-msgid-plural="${escapeHtml(e.msgIdPlural)}"`, `data-nplurals="${nplurals}"`);
+  }
+  return `<button type="button" class="icon-btn" ${attrs.join(" ")} title="Translate with AI">${ICON_TRANSLATE}</button>`;
 }
 
 function renderRow(row: EditorRow, nplurals: number, glotEnabled: boolean): string {
@@ -78,9 +87,9 @@ function renderRow(row: EditorRow, nplurals: number, glotEnabled: boolean): stri
         <div>
           <div class="plural-label">msgstr[0]</div>
           <div class="msgstr-row">
-            <textarea name="entry_${row.displayPos}_msgstr_plural_0" rows="2">${escapeHtml(e.msgStrPlural[0] ?? "")}</textarea>
+            <textarea name="entry_${row.displayPos}_msgstr_plural_0" data-plural-form="0" rows="2">${escapeHtml(e.msgStrPlural[0] ?? "")}</textarea>
             <button type="button" class="icon-btn" data-fill="${escapeHtml(e.msgId)}" title="Copy source to translation">${ICON_FILL}</button>
-            ${renderTranslateButton(e.msgId, glotEnabled)}
+            ${renderTranslateButton(e, nplurals, glotEnabled)}
           </div>
         </div>
       </div>`;
@@ -95,9 +104,8 @@ function renderRow(row: EditorRow, nplurals: number, glotEnabled: boolean): stri
         <div>
           <div class="plural-label">msgstr[${p}]</div>
           <div class="msgstr-row">
-            <textarea name="entry_${row.displayPos}_msgstr_plural_${p}" rows="2">${escapeHtml(e.msgStrPlural[p] ?? "")}</textarea>
+            <textarea name="entry_${row.displayPos}_msgstr_plural_${p}" data-plural-form="${p}" rows="2">${escapeHtml(e.msgStrPlural[p] ?? "")}</textarea>
             <button type="button" class="icon-btn" data-fill="${escapeHtml(e.msgIdPlural)}" title="Copy source to translation">${ICON_FILL}</button>
-            ${renderTranslateButton(e.msgIdPlural, glotEnabled)}
           </div>
         </div>
       </div>`);
@@ -110,7 +118,7 @@ function renderRow(row: EditorRow, nplurals: number, glotEnabled: boolean): stri
         <div class="msgstr-row">
           <textarea name="entry_${row.displayPos}_msgstr" rows="${textareaRows(e.msgStr)}">${escapeHtml(e.msgStr)}</textarea>
           <button type="button" class="icon-btn" data-fill="${escapeHtml(e.msgId)}" title="Copy source to translation">${ICON_FILL}</button>
-          ${renderTranslateButton(e.msgId, glotEnabled)}
+          ${renderTranslateButton(e, nplurals, glotEnabled)}
           ${renderApprovedSuggestions(row.coreMatches, e.msgStr)}
         </div>
       </div>`;
@@ -131,6 +139,7 @@ export interface RenderPageOptions {
   nplurals: number;
   glotEnabled: boolean;
   message?: string;
+  fileHash: string;
 }
 
 export function renderPage(rows: EditorRow[], opts: RenderPageOptions): string {
@@ -157,7 +166,7 @@ export function renderPage(rows: EditorRow[], opts: RenderPageOptions): string {
 
   const main =
     total > 0
-      ? `<form method="post" action="/save" id="editForm"><main>${banner}${rows.map((r) => renderRow(r, opts.nplurals, opts.glotEnabled)).join("")}</main></form>`
+      ? `<form method="post" action="/save" id="editForm"><input type="hidden" name="file_hash" value="${escapeHtml(opts.fileHash)}"><main>${banner}${rows.map((r) => renderRow(r, opts.nplurals, opts.glotEnabled)).join("")}</main></form>`
       : `<main>${banner}<div class="empty-state"><h2>No translatable strings</h2><p>This file has no entries to edit.</p></div></main>`;
 
   return `<!DOCTYPE html>

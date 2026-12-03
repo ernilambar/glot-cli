@@ -340,3 +340,65 @@ test("runCli: review exits 1 when an AI batch fails, report still printed", asyn
   assert.deepEqual(codes, [1]);
   assert.match(written, /\[\]/);
 });
+
+// ---------------------------------------------------------------------------
+// runCli: strict integer flags
+// ---------------------------------------------------------------------------
+
+test("runCli: translate --limit abc exits 2", async (t) => {
+  const codes = mockExit(t);
+  const dir = mkdtempSync(join(tmpdir(), "glot-po-"));
+  const p = join(dir, "test.po");
+  writeFileSync(p, 'msgid ""\nmsgstr ""\n');
+  await assert.rejects(
+    () => runCli(["translate", p, "--lang", "ne_NP", "--limit", "abc"], baseConfig()),
+    ExitSentinel,
+  );
+  assert.deepEqual(codes, [2]);
+});
+
+test("runCli: translate --limit -1 exits 2", async (t) => {
+  const codes = mockExit(t);
+  const dir = mkdtempSync(join(tmpdir(), "glot-po-"));
+  const p = join(dir, "test.po");
+  writeFileSync(p, 'msgid ""\nmsgstr ""\n');
+  await assert.rejects(
+    () => runCli(["translate", p, "--lang", "ne_NP", "--limit=-1"], baseConfig()),
+    ExitSentinel,
+  );
+  assert.deepEqual(codes, [2]);
+});
+
+test("runCli: browse --port abc exits 2", async (t) => {
+  const codes = mockExit(t);
+  const dir = mkdtempSync(join(tmpdir(), "glot-po-"));
+  const p = join(dir, "test.po");
+  writeFileSync(p, 'msgid ""\nmsgstr ""\n');
+  await assert.rejects(() => runCli(["browse", p, "--port", "abc"], baseConfig()), ExitSentinel);
+  assert.deepEqual(codes, [2]);
+});
+
+test("runCli: serve --port abc exits 2", async (t) => {
+  const codes = mockExit(t);
+  await assert.rejects(
+    () => runCli(["serve", "--port", "abc"], baseConfig({ configDir: mkdtempSync(join(tmpdir(), "glot-config-")) })),
+    ExitSentinel,
+  );
+  assert.deepEqual(codes, [2]);
+});
+
+test("runCli: global --debug is accepted by commands that do not define it", async (t) => {
+  mockExit(t); // fail loudly if exit() is unexpectedly called
+  let written = "";
+  t.mock.method(process.stdout, "write", (chunk: string) => {
+    written += chunk;
+    return true;
+  });
+
+  const dir = mkdtempSync(join(tmpdir(), "glot-po-"));
+  const p = join(dir, "test.po");
+  writeFileSync(p, 'msgid ""\nmsgstr ""\n\nmsgid "Hello"\nmsgstr "नमस्ते"\n');
+
+  await runCli(["status", p, "--debug"], baseConfig());
+  assert.match(written, /Total\s+1/);
+});

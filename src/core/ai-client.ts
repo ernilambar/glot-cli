@@ -112,6 +112,12 @@ export async function callAI(
         signal: config.requestTimeout > 0 ? AbortSignal.timeout(config.requestTimeout * 1000) : undefined,
       });
     } catch (err) {
+      if (err instanceof Error && err.name === "TimeoutError") {
+        throw new GlotRuntimeError(
+          `AI request timed out after ${config.requestTimeout}s — raise GLOT_REQUEST_TIMEOUT`,
+          err.message,
+        );
+      }
       throw new GlotRuntimeError(
         "could not reach AI endpoint — check GLOT_ENDPOINT_URL and your network connection",
         err instanceof Error ? err.message : String(err),

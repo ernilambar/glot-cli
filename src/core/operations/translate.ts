@@ -8,7 +8,7 @@ import { buildGlossaryIndex, loadGlossary, matchingGlossaryTerms } from "../glos
 import { languageName, validateLang } from "../languages.ts";
 import { clearFuzzy, coreCacheKey, detectPluralCount, isTranslated } from "../po/entry.ts";
 import { PoFile } from "../po/poFile.ts";
-import { placeholdersMatch } from "../po/placeholders.ts";
+import { placeholdersMatch, pluralFormValid } from "../po/placeholders.ts";
 import type { Entry } from "../po/types.ts";
 import { buildBatchPrompt, buildPluralPrompt, parseBatchResponse, parsePluralResponse } from "../prompts.ts";
 import { loadMergedCoreCache, loadSystemPrompt } from "../core-translations.ts";
@@ -157,7 +157,7 @@ export async function runTranslate(
     }
   }
 
-  if (limit < 0) {
+  if (!Number.isInteger(limit) || limit < 0) {
     throw new GlotValidationError("--limit must be a non-negative integer");
   }
   const effectiveLimit = limit === 0 ? config.maxStrings : limit;
@@ -243,8 +243,7 @@ export async function runTranslate(
             return;
           }
 
-          const sources = [e.msgId, e.msgIdPlural];
-          const valid = translations.every((t, i) => placeholdersMatch(sources[Math.min(i, 1)]!, t));
+          const valid = translations.every((t) => pluralFormValid(e.msgId, e.msgIdPlural, t));
           if (!valid) {
             failed.push({ msgId: e.msgId, error: "placeholder mismatch" });
             onEvent?.({
@@ -264,6 +263,7 @@ export async function runTranslate(
             .forEach((k, i) => {
               e.msgStrPlural[k] = translations[i] ?? "";
             });
+          clearFuzzy(e);
           translatedCount += 1;
           onEvent?.({ type: "batchOk", index: idx, totalBatches: units.length, ok: 1, chunkSize: 1, doneStrings, totalStrings: batch.length });
           return;

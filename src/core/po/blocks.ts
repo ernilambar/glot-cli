@@ -21,7 +21,10 @@ export function splitIntoBlocks(text: string): string[] {
   };
 
   for (const raw of lines) {
-    const l = raw.trim();
+    // Obsolete entries are prefixed per line ("#~ "). Strip the prefix before
+    // classifying so "#~ msgid" after "#~ msgstr" flushes exactly like a live
+    // entry — otherwise adjacent obsolete entries merge into one block.
+    const l = raw.replace(/^(\s*)#~ ?/, "").trim();
 
     if (l === "") {
       flush();
