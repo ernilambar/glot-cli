@@ -133,3 +133,34 @@ test("runInfoCommand: API key value never appears in output", async (t) => {
   assert.match(out.value(), /API key \s+set/);
   assert.doesNotMatch(out.value(), /super-secret/);
 });
+
+test("runInfoCommand: env- and file-sourced values are tagged, defaults are not", async (t) => {
+  mockExit(t);
+  const out = captureStdout(t);
+  mockCallAI(t, async () => ({ content: "OK", usage: null }));
+  await runInfoCommand(baseConfig(), false, {
+    endpointUrl: "env",
+    modelId: "file",
+    apiKey: "env",
+    lang: "default",
+    dataDir: "env",
+    batchSize: "file",
+    concurrency: "default",
+  });
+  const text = out.value();
+  assert.match(text, /Endpoint \s+http:\/\/localhost:11434\/v1 {2}\(env\)/);
+  assert.match(text, /Model \s+qwen2\.5:14b {2}\(file\)/);
+  assert.match(text, /API key \s+not set {2}\(env\)/);
+  assert.match(text, /Default lang \s+not set\n/);
+  assert.match(text, /Data dir \s+\/tmp\/glot-data {2}\(env\)/);
+  assert.match(text, /batch 10 {2}\(file\)/);
+  assert.match(text, /concurrency 1(?!\s+\()/);
+});
+
+test("runInfoCommand: no sources renders the plain block", async (t) => {
+  mockExit(t);
+  const out = captureStdout(t);
+  mockCallAI(t, async () => ({ content: "OK", usage: null }));
+  await runInfoCommand(baseConfig(), false);
+  assert.doesNotMatch(out.value(), /\(env\)|\(file\)|\(default\)/);
+});

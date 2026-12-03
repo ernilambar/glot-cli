@@ -71,4 +71,4 @@ batch_delay     = 0
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © [Nilambar Sharma](https://www.nilambar.net)

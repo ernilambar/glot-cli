@@ -32,12 +32,12 @@ test("buildConfig: value below minimum is a validation error", () => {
 });
 
 test("buildConfig: empty integer env var is unset and uses the default", () => {
-  const config = buildConfig({ GLOT_BATCH_SIZE: "" }, {});
+  const { config } = buildConfig({ GLOT_BATCH_SIZE: "" }, {});
   assert.equal(config.batchSize, 10);
 });
 
 test("buildConfig: valid values are parsed", () => {
-  const config = buildConfig({
+  const { config } = buildConfig({
     GLOT_MAX_STRINGS: "0",
     GLOT_BATCH_SIZE: "5",
     GLOT_CONCURRENCY: "3",
@@ -52,7 +52,7 @@ test("buildConfig: valid values are parsed", () => {
 });
 
 test("buildConfig: empty string env vars are unset", () => {
-  const config = buildConfig({ GLOT_ENDPOINT_URL: "", GLOT_MODEL_ID: "", GLOT_LANG: "" }, {});
+  const { config } = buildConfig({ GLOT_ENDPOINT_URL: "", GLOT_MODEL_ID: "", GLOT_LANG: "" }, {});
   assert.equal(config.endpointUrl, "");
   assert.equal(config.modelId, "");
   assert.equal(config.lang, "");
@@ -67,25 +67,25 @@ test("parseIntSetting: rejects floats, exponents, whitespace and negatives below
 // buildConfig
 
 test("buildConfig: file value used when env unset", () => {
-  const config = buildConfig({}, { modelId: "file-model", batchSize: 4 });
+  const { config } = buildConfig({}, { modelId: "file-model", batchSize: 4 });
   assert.equal(config.modelId, "file-model");
   assert.equal(config.batchSize, 4);
 });
 
 test("buildConfig: env beats file", () => {
-  const config = buildConfig({ GLOT_MODEL_ID: "env-model", GLOT_BATCH_SIZE: "7" }, { modelId: "file-model", batchSize: 4 });
+  const { config } = buildConfig({ GLOT_MODEL_ID: "env-model", GLOT_BATCH_SIZE: "7" }, { modelId: "file-model", batchSize: 4 });
   assert.equal(config.modelId, "env-model");
   assert.equal(config.batchSize, 7);
 });
 
 test("buildConfig: empty env string does not override file", () => {
-  const config = buildConfig({ GLOT_MODEL_ID: "", GLOT_BATCH_SIZE: "" }, { modelId: "file-model", batchSize: 4 });
+  const { config } = buildConfig({ GLOT_MODEL_ID: "", GLOT_BATCH_SIZE: "" }, { modelId: "file-model", batchSize: 4 });
   assert.equal(config.modelId, "file-model");
   assert.equal(config.batchSize, 4);
 });
 
 test("buildConfig: defaults when both absent", () => {
-  const config = buildConfig({}, {});
+  const { config } = buildConfig({}, {});
   assert.equal(config.endpointUrl, "");
   assert.equal(config.maxStrings, 200);
   assert.equal(config.batchSize, 10);
@@ -95,10 +95,33 @@ test("buildConfig: defaults when both absent", () => {
 });
 
 test("buildConfig: dataDir comes from env only", () => {
-  const config = buildConfig({ GLOT_DATA_DIR: "/x" }, { modelId: "m" });
+  const { config } = buildConfig({ GLOT_DATA_DIR: "/x" }, { modelId: "m" });
   assert.equal(config.dataDir, "/x");
   assert.equal(config.glossaryDir, join("/x", "glossary"));
   assert.equal(config.configDir, join(homedir(), ".config", "glot-cli"));
+});
+
+test("buildConfig: sources report env, file or default per setting", () => {
+  const { sources } = buildConfig(
+    { GLOT_MODEL_ID: "env-model", GLOT_DATA_DIR: "/x" },
+    { modelId: "file-model", batchSize: 4, lang: "ne_NP" },
+  );
+  assert.equal(sources.modelId, "env");
+  assert.equal(sources.batchSize, "file");
+  assert.equal(sources.lang, "file");
+  assert.equal(sources.endpointUrl, "default");
+  assert.equal(sources.concurrency, "default");
+  assert.equal(sources.dataDir, "env");
+});
+
+test("buildConfig: empty env string counts as unset for sources", () => {
+  const { sources } = buildConfig({ GLOT_MODEL_ID: "" }, { modelId: "file-model" });
+  assert.equal(sources.modelId, "file");
+});
+
+test("buildConfig: dataDir source is default without GLOT_DATA_DIR", () => {
+  const { sources } = buildConfig({}, {});
+  assert.equal(sources.dataDir, "default");
 });
 
 // readConfigFile

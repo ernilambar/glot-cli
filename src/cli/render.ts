@@ -3,9 +3,9 @@ import type { CoreListItem, CoreListResult } from "../core/operations/corePull.t
 import type { GlossaryListResult } from "../core/operations/glossaryPull.ts";
 import type { ReviewItem } from "../core/operations/review.ts";
 import type { InfoSummary } from "../core/operations/info.ts";
+import type { ConfigSources } from "./env.ts"
 import type { StatusResult } from "../core/operations/status.ts";
 import type { TranslationsListItem, TranslationsListResult } from "../core/operations/translationsImport.ts";
-
 export function truncateStr(s: string, n: number): string {
   return s.length > n ? `${s.slice(0, n)}...` : s;
 }
@@ -203,17 +203,24 @@ export function renderTranslationsList(result: TranslationsListResult): string {
 }
 
 // Label/value block for `glot info`; mirrors the fields of GET /api/v1/info.
-export function renderInfo(summary: InfoSummary): string {
+// Values that can come from env, config.toml or a built-in default are tagged
+// with their source; only `default` is omitted when the value is unset, since
+// "not set" already says it. The API key is always presence-only.
+export function renderInfo(summary: InfoSummary, sources: ConfigSources = {}): string {
+  const tag = (field: keyof ConfigSources): string => {
+    const source = sources[field];
+    return source === undefined || source === "default" ? "" : `  (${source})`;
+  };
   const rows: [string, string][] = [
     ["Version", summary.version],
-    ["Endpoint", summary.endpointUrl || "not set"],
-    ["Model", summary.modelId || "not set"],
-    ["API key", summary.apiKeySet ? "set" : "not set"],
-    ["Default lang", summary.lang || "not set"],
-    ["Data dir", summary.dataDir],
+    ["Endpoint", (summary.endpointUrl || "not set") + tag("endpointUrl")],
+    ["Model", (summary.modelId || "not set") + tag("modelId")],
+    ["API key", (summary.apiKeySet ? "set" : "not set") + tag("apiKey")],
+    ["Default lang", (summary.lang || "not set") + tag("lang")],
+    ["Data dir", summary.dataDir + tag("dataDir")],
     [
       "Limits",
-      `max ${summary.maxStrings} · batch ${summary.batchSize} · concurrency ${summary.concurrency} · timeout ${summary.requestTimeout}s · delay ${summary.batchDelay}s`,
+      `max ${summary.maxStrings}${tag("maxStrings")} · batch ${summary.batchSize}${tag("batchSize")} · concurrency ${summary.concurrency}${tag("concurrency")} · timeout ${summary.requestTimeout}s${tag("requestTimeout")} · delay ${summary.batchDelay}s${tag("batchDelay")}`,
     ],
   ];
   const width = Math.max(...rows.map(([label]) => label.length));

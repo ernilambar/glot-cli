@@ -20,6 +20,17 @@ type IntField = "maxStrings" | "batchSize" | "concurrency" | "requestTimeout" | 
 // stays env-only.
 export type FileConfig = Partial<Pick<GlotConfig, StringField | IntField>>;
 
+export type ConfigSource = "env" | "file" | "default";
+
+// Per-setting origin of the effective value, for `glot info`. Keyed by the
+// settings that can come from more than one place; `dataDir` is env-only.
+export type ConfigSources = Partial<Record<StringField | IntField | "dataDir", ConfigSource>>;
+
+export interface LoadedConfig {
+  config: GlotConfig;
+  sources: ConfigSources;
+}
+
 const STRING_SETTINGS: { key: string; env: string; field: StringField }[] = [
   { key: "endpoint_url", env: "GLOT_ENDPOINT_URL", field: "endpointUrl" },
   { key: "model_id", env: "GLOT_MODEL_ID", field: "modelId" },
@@ -139,7 +150,7 @@ export function readConfigFile(
 
 // Pure merge, no I/O. Precedence: env var > config file > built-in default.
 // CLI flags are applied later by the commands themselves.
-export function buildConfig(env: NodeJS.ProcessEnv, file: FileConfig): GlotConfig {
+export function buildConfig(env: NodeJS.ProcessEnv, file: FileConfig): LoadedConfig {
   const dataDir = env.GLOT_DATA_DIR || configDir();
 
   const config: GlotConfig = {
@@ -160,19 +171,25 @@ export function buildConfig(env: NodeJS.ProcessEnv, file: FileConfig): GlotConfi
     batchDelay: DEFAULT_BATCH_DELAY,
     debug: false,
   };
+  const sources: ConfigSources = {};
   for (const s of STRING_SETTINGS) {
+    const fromEnv = Boolean(env[s.env]);
     config[s.field] = env[s.env] || file[s.field] || "";
+    sources[s.field] = fromEnv ? "env" : file[s.field] !== undefined ? "file" : "default";
   }
   for (const i of INT_SETTINGS) {
+    const fromEnv = Boolean(env[i.env]);
     config[i.field] = parseIntSetting(i.env, env[i.env], file[i.field] ?? i.fallback, i.min);
+    sources[i.field] = fromEnv ? "env" : file[i.field] !== undefined ? "file" : "default";
   }
-  return config;
+  sources.dataDir = env.GLOT_DATA_DIR ? "env" : "default";
+  return { config, sources };
 }
 
 // The only place in the CLI layer that reads process.env, per the core/cli
 // boundary: core/ takes GlotConfig as an explicit parameter and never reads
 // the environment itself.
-export function loadConfig(env: NodeJS.ProcessEnv = process.env): GlotConfig {
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): LoadedConfig {
   const file = readConfigFile(resolveConfigPath(env), Boolean(env.GLOT_CONFIG));
   return buildConfig(env, file);
 }

@@ -11,6 +11,7 @@ import { runStatusCommand } from "./commands/status.ts";
 import { runTranslateCommand } from "./commands/translate.ts";
 import { runTranslationsImportCommand, runTranslationsListCommand } from "./commands/translations.ts";
 import { exit } from "./exit.ts";
+import type { ConfigSources } from "./env.ts";
 
 const HELP_TEXT = `glot - Translate WordPress .po files using any OpenAI-compatible backend.
 
@@ -67,7 +68,7 @@ ENVIRONMENT
   Settings may also be set in config.toml (snake_case keys, e.g. model_id); env vars take precedence.
 `;
 
-export async function runCli(argv: string[], config: GlotConfig): Promise<void> {
+export async function runCli(argv: string[], config: GlotConfig, sources: ConfigSources = {}): Promise<void> {
   if (argv.length === 0) {
     process.stdout.write(HELP_TEXT);
     exit(0);
@@ -173,7 +174,7 @@ export async function runCli(argv: string[], config: GlotConfig): Promise<void> 
       "Show the active configuration and test the AI connection (sends one request).",
       () => {},
       async (args) => {
-        await runInfoCommand(config, args.debug as boolean);
+        await runInfoCommand(config, args.debug as boolean, sources);
       },
     )
     .command(
