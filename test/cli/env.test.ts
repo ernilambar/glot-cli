@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildConfig, parseIntSetting, readConfigFile, resolveConfigPath } from "../../src/cli/env.ts";
+import { buildConfig, loadConfig, parseIntSetting, readConfigFile, resolveConfigPath } from "../../src/cli/env.ts";
 import { GlotRuntimeError, GlotValidationError } from "../../src/core/errors.ts";
 
 function tomlFile(content: string, mode = 0o600): string {
@@ -214,4 +214,20 @@ test("resolveConfigPath: GLOT_CONFIG wins", () => {
 
 test("resolveConfigPath: GLOT_DATA_DIR does not change the path", () => {
   assert.equal(resolveConfigPath({ GLOT_DATA_DIR: "/x" }), join(homedir(), ".config", "glot-cli", "config.toml"));
+});
+
+// loadConfig
+
+test("loadConfig: reports the resolved path and whether the file exists", () => {
+  const path = tomlFile('model_id = "m"\n');
+  const loaded = loadConfig({ GLOT_CONFIG: path });
+  assert.equal(loaded.configPath, path);
+  assert.equal(loaded.configFileFound, true);
+  assert.equal(loaded.config.modelId, "m");
+});
+
+test("loadConfig: default path is reported when no config exists there", () => {
+  const { configPath, configFileFound } = buildConfig({}, {}, "/home/u/.config/glot-cli/config.toml", false);
+  assert.equal(configPath, "/home/u/.config/glot-cli/config.toml");
+  assert.equal(configFileFound, false);
 });

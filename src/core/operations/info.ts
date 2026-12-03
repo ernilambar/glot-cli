@@ -4,8 +4,8 @@ import { VERSION } from "../config.ts";
 import { deps } from "../deps.ts";
 
 // Summary mirrors GET /api/v1/info in `glot serve` (apiServer.ts) plus the
-// local paths that endpoint cannot see from a request: dataDir, apiKey
-// presence (never the key itself), and the full endpoint URL (userinfo and
+// local paths that endpoint cannot see from a request: dataDir, configPath,
+// apiKey presence (never the key itself), and the full endpoint URL (userinfo
 // query stripped, since those may carry credentials or deployment detail).
 export interface InfoSummary {
   version: string;
@@ -14,6 +14,8 @@ export interface InfoSummary {
   apiKeySet: boolean;
   lang: string;
   dataDir: string;
+  configPath: string;
+  configFileFound: boolean;
   maxStrings: number;
   batchSize: number;
   concurrency: number;
@@ -29,6 +31,13 @@ export type InfoAI =
 export interface InfoResult {
   summary: InfoSummary;
   ai: InfoAI;
+}
+
+// Local-only details the info summary adds to the config: where config.toml
+// was looked for and whether it exists. The API endpoint cannot see these.
+export interface InfoOptions {
+  configPath?: string;
+  configFileFound?: boolean;
 }
 
 // Like apiServer's endpointHost, but keeps scheme and path: drop only
@@ -50,7 +59,7 @@ export function sanitizeEndpoint(endpointUrl: string): string {
   return url.toString().replace(/\/$/, "");
 }
 
-function summarize(config: GlotConfig): InfoSummary {
+function summarize(config: GlotConfig, options: InfoOptions): InfoSummary {
   return {
     version: VERSION,
     endpointUrl: sanitizeEndpoint(config.endpointUrl),
@@ -58,6 +67,8 @@ function summarize(config: GlotConfig): InfoSummary {
     apiKeySet: config.apiKey !== "",
     lang: config.lang,
     dataDir: config.dataDir,
+    configPath: options.configPath ?? "",
+    configFileFound: options.configFileFound ?? false,
     maxStrings: config.maxStrings,
     batchSize: config.batchSize,
     concurrency: config.concurrency,
@@ -70,8 +81,8 @@ function summarize(config: GlotConfig): InfoSummary {
 // same deps.callAI path as translate, so headers, session, timeout, 429
 // retries and error mapping are identical. temperature 0, no max_tokens;
 // the reply text is discarded, only latency and usage are reported.
-export async function runInfo(config: GlotConfig): Promise<InfoResult> {
-  const summary = summarize(config);
+export async function runInfo(config: GlotConfig, options: InfoOptions = {}): Promise<InfoResult> {
+  const summary = summarize(config, options);
 
   const missing = config.endpointUrl === "" ? "GLOT_ENDPOINT_URL" : config.modelId === "" ? "GLOT_MODEL_ID" : "";
   if (missing !== "") {

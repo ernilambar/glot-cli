@@ -218,6 +218,12 @@ export function renderInfo(summary: InfoSummary, sources: ConfigSources = {}): s
     ["API key", (summary.apiKeySet ? "set" : "not set") + tag("apiKey")],
     ["Default lang", (summary.lang || "not set") + tag("lang")],
     ["Data dir", summary.dataDir + tag("dataDir")],
+    ...(summary.configPath === ""
+      ? []
+      : [[
+          "Config",
+          `${summary.configPath} (${summary.configFileFound ? "found" : "not found"})`,
+        ] as [string, string]]),
     [
       "Limits",
       `max ${summary.maxStrings}${tag("maxStrings")} · batch ${summary.batchSize}${tag("batchSize")} · concurrency ${summary.concurrency}${tag("concurrency")} · timeout ${summary.requestTimeout}s${tag("requestTimeout")} · delay ${summary.batchDelay}s${tag("batchDelay")}`,

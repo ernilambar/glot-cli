@@ -4,10 +4,18 @@ import type { ConfigSources } from "../env.ts";
 import { exit, handleError } from "../exit.ts";
 import { renderInfo } from "../render.ts";
 
-export async function runInfoCommand(config: GlotConfig, debug: boolean, sources: ConfigSources = {}): Promise<void> {
+// configPath/configFileFound come from loadConfig: where config.toml was
+// looked for and whether it exists, shown so users can find and edit it.
+export async function runInfoCommand(
+  config: GlotConfig,
+  debug: boolean,
+  sources: ConfigSources = {},
+  configPath = "",
+  configFileFound = false,
+): Promise<void> {
   let result;
   try {
-    result = await runInfo({ ...config, debug });
+    result = await runInfo({ ...config, debug }, { configPath, configFileFound });
   } catch (err) {
     handleError(err, debug);
   }

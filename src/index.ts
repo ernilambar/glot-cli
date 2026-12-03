@@ -12,4 +12,4 @@ try {
   handleError(err);
 }
 
-await runCli(process.argv.slice(2), loaded.config, loaded.sources);
+await runCli(process.argv.slice(2), loaded.config, loaded.sources, loaded.configPath, loaded.configFileFound);

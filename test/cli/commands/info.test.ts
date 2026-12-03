@@ -164,3 +164,27 @@ test("runInfoCommand: no sources renders the plain block", async (t) => {
   await runInfoCommand(baseConfig(), false);
   assert.doesNotMatch(out.value(), /\(env\)|\(file\)|\(default\)/);
 });
+
+test("runInfoCommand: config file path is shown with its presence", async (t) => {
+  mockExit(t);
+  const out = captureStdout(t);
+  mockCallAI(t, async () => ({ content: "OK", usage: null }));
+  await runInfoCommand(baseConfig(), false, {}, "/home/u/.config/glot-cli/config.toml", true);
+  assert.match(out.value(), /Config \s+\/home\/u\/\.config\/glot-cli\/config\.toml \(found\)/);
+});
+
+test("runInfoCommand: missing config file is marked not found", async (t) => {
+  mockExit(t);
+  const out = captureStdout(t);
+  mockCallAI(t, async () => ({ content: "OK", usage: null }));
+  await runInfoCommand(baseConfig(), false, {}, "/home/u/.config/glot-cli/config.toml", false);
+  assert.match(out.value(), /Config \s+\/home\/u\/\.config\/glot-cli\/config\.toml \(not found\)/);
+});
+
+test("runInfoCommand: no config path omits the Config row", async (t) => {
+  mockExit(t);
+  const out = captureStdout(t);
+  mockCallAI(t, async () => ({ content: "OK", usage: null }));
+  await runInfoCommand(baseConfig(), false);
+  assert.doesNotMatch(out.value(), /^Config /m);
+});

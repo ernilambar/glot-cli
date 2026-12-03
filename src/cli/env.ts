@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import type { Stats } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -29,6 +29,8 @@ export type ConfigSources = Partial<Record<StringField | IntField | "dataDir", C
 export interface LoadedConfig {
   config: GlotConfig;
   sources: ConfigSources;
+  configPath: string; // resolved config.toml path (GLOT_CONFIG or the default)
+  configFileFound: boolean;
 }
 
 const STRING_SETTINGS: { key: string; env: string; field: StringField }[] = [
@@ -149,8 +151,9 @@ export function readConfigFile(
 }
 
 // Pure merge, no I/O. Precedence: env var > config file > built-in default.
-// CLI flags are applied later by the commands themselves.
-export function buildConfig(env: NodeJS.ProcessEnv, file: FileConfig): LoadedConfig {
+// CLI flags are applied later by the commands themselves. configPath is the
+// file these settings were read from; configFileFound says whether it exists.
+export function buildConfig(env: NodeJS.ProcessEnv, file: FileConfig, configPath = resolveConfigPath(env), configFileFound = false): LoadedConfig {
   const dataDir = env.GLOT_DATA_DIR || configDir();
 
   const config: GlotConfig = {
@@ -183,13 +186,16 @@ export function buildConfig(env: NodeJS.ProcessEnv, file: FileConfig): LoadedCon
     sources[i.field] = fromEnv ? "env" : file[i.field] !== undefined ? "file" : "default";
   }
   sources.dataDir = env.GLOT_DATA_DIR ? "env" : "default";
-  return { config, sources };
+  return { config, sources, configPath, configFileFound };
 }
 
 // The only place in the CLI layer that reads process.env, per the core/cli
 // boundary: core/ takes GlotConfig as an explicit parameter and never reads
-// the environment itself.
+// the environment itself. configPath/configFileFound are captured before the
+// read so `glot info` can show them even when config.toml is absent.
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): LoadedConfig {
-  const file = readConfigFile(resolveConfigPath(env), Boolean(env.GLOT_CONFIG));
-  return buildConfig(env, file);
+  const configPath = resolveConfigPath(env);
+  const configFileFound = existsSync(configPath);
+  const file = readConfigFile(configPath, Boolean(env.GLOT_CONFIG));
+  return buildConfig(env, file, configPath, configFileFound);
 }

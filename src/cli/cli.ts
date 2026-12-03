@@ -68,7 +68,13 @@ ENVIRONMENT
   Settings may also be set in config.toml (snake_case keys, e.g. model_id); env vars take precedence.
 `;
 
-export async function runCli(argv: string[], config: GlotConfig, sources: ConfigSources = {}): Promise<void> {
+export async function runCli(
+  argv: string[],
+  config: GlotConfig,
+  sources: ConfigSources = {},
+  configPath = "",
+  configFileFound = false,
+): Promise<void> {
   if (argv.length === 0) {
     process.stdout.write(HELP_TEXT);
     exit(0);
@@ -174,7 +180,7 @@ export async function runCli(argv: string[], config: GlotConfig, sources: Config
       "Show the active configuration and test the AI connection (sends one request).",
       () => {},
       async (args) => {
-        await runInfoCommand(config, args.debug as boolean, sources);
+        await runInfoCommand(config, args.debug as boolean, sources, configPath, configFileFound);
       },
     )
     .command(
